@@ -808,12 +808,37 @@ button{font:inherit;color:inherit;cursor:pointer}
 
   /* ---------- Voix ---------- */
   function soundOn(){return store.sound!==false}
+  var VOICES=[];
+  function loadVoices(){try{VOICES=window.speechSynthesis.getVoices()||[]}catch(e){}}
+  loadVoices();
+  try{window.speechSynthesis.addEventListener('voiceschanged',loadVoices)}catch(e){}
+  function vlang(v){return String(v.lang||'').replace('_','-').toLowerCase()}
+  function scoreVoice(v,lang){
+    var l=vlang(v),want=String(lang||'en-US').toLowerCase(),base=want.slice(0,2),n=String(v.name||'').toLowerCase(),sc=0;
+    if(l.slice(0,2)!==base)return -1;
+    if(l===want)sc+=30;
+    else if(base==='fr')sc+=(l==='fr-ca'?25:l==='fr-fr'?20:10);
+    else if(base==='en')sc+=(l==='en-us'?20:l==='en-ca'?18:10);
+    if(/premium|enhanced|natural|neural|online|siri|améliorée|ameliore/.test(n))sc+=40;
+    if(/google/.test(n))sc+=15;
+    if(/am[eé]lie|chantal|denise|sylvie|thomas|audrey|samantha|ava|allison|nicky|aria|jenny|karen/.test(n))sc+=12;
+    if(/compact|espeak|robot|fred|ralph|zarvox|albert|whisper|bells|boing|bubbles|cellos|deranged|good news|hysterical|junior|kathy|organ|princess|trinoids|bad news|bahh|superstar|jester|wobble/.test(n))sc-=60;
+    return sc;
+  }
+  function pickVoice(lang){
+    var base=String(lang||'en-US').slice(0,2).toLowerCase(),pref=store['voice_'+base],best=null,bs=-1,i,sc;
+    if(!VOICES.length)loadVoices();
+    if(pref){for(i=0;i<VOICES.length;i++)if(VOICES[i].voiceURI===pref)return VOICES[i]}
+    for(i=0;i<VOICES.length;i++){sc=scoreVoice(VOICES[i],lang);if(sc>bs){bs=sc;best=VOICES[i]}}
+    return best;
+  }
   function speak(text,lang){
     try{
       if(!soundOn()||!text||!window.speechSynthesis)return;
       window.speechSynthesis.cancel();
-      var u=new SpeechSynthesisUtterance(text);
-      u.lang=lang||'en-US';u.rate=.85;
+      var u=new SpeechSynthesisUtterance(text),v=pickVoice(lang||'en-US');
+      u.lang=lang||'en-US';u.rate=.92;u.pitch=1.05;
+      if(v){u.voice=v;u.lang=v.lang||u.lang}
       window.speechSynthesis.speak(u);
     }catch(e){}
   }
@@ -2365,6 +2390,21 @@ button{font:inherit;color:inherit;cursor:pointer}
     pin.appendChild(acts2);
     panel.appendChild(pin);
     if(store.pin){
+      var vb=mk('div','pchild');
+      vb.appendChild(mk('h2',null,'Voix'));
+      vb.appendChild(mk('p','small','Si la voix te semble robotique, choisis-en une autre. Les meilleures (« améliorée », « premium », « naturelle ») se téléchargent dans les réglages de l’appareil (iPad : Réglages › Accessibilité › Contenu énoncé › Voix).'));
+      [['fr','Voix française','fr-CA','Bonjour ! Je suis Pousse, amie du potager.'],['en','Voix anglaise','en-US','Hello! Let us learn some English.']].forEach(function(o){
+        var lst=VOICES.filter(function(v){return vlang(v).slice(0,2)===o[0]}).sort(function(a,b){return scoreVoice(b,o[2])-scoreVoice(a,o[2])}),
+            sel=mk('select','field'),cur=pickVoice(o[2]),tb=mk('button','pill','▶ Écouter'),row=mk('div','acts');
+        sel.id='vsel-'+o[0];sel.setAttribute('aria-label',o[1]);
+        if(!lst.length){sel.appendChild(mk('option',null,'Aucune voix trouvée sur cet appareil'))}
+        lst.forEach(function(v){var op=mk('option',null,v.name+' ('+v.lang+')');op.value=v.voiceURI;if(cur&&cur.voiceURI===v.voiceURI)op.selected=true;sel.appendChild(op)});
+        tb.type='button';tb.setAttribute('data-act','vtest');tb.setAttribute('data-v',o[0]);
+        vb.appendChild(mk('p','small',o[1]));vb.appendChild(sel);row.appendChild(tb);vb.appendChild(row);
+      });
+      panel.appendChild(vb);
+    }
+    if(store.pin){
       var bk=mk('div','pchild'),ta=mk('textarea','field'),ba=mk('div','acts'),bc=mk('button','pill','Copier la sauvegarde'),bd=mk('button','pill','Télécharger'),br=mk('button','pill','Restaurer'),be=mk('p','small');
       bk.appendChild(mk('h2',null,'Sauvegarde'));
       bk.appendChild(mk('p','small','Copie la sauvegarde et garde-la (note, courriel à toi-même). Si les données du navigateur sont effacées ou si tu changes de tablette, colle-la ici puis touche « Restaurer ».'));
@@ -2435,6 +2475,12 @@ button{font:inherit;color:inherit;cursor:pointer}
       store.profiles.forEach(function(p){if(p.id===id)p.user=nu});save();renderParent();
       $('um-'+id).textContent='Enregistré : '+nu;return;
     }
+    if(act==='vtest'){
+      var lg=b.getAttribute('data-v'),sl=$('vsel-'+lg);
+      if(sl&&sl.value)store['voice_'+lg]=sl.value;save();
+      speak(lg==='fr'?'Bonjour ! Je suis Pousse, ton amie du potager.':'Hello! Let us learn some English.',lg==='fr'?'fr-CA':'en-US');
+      return;
+    }
     if(act==='lvl'){var lv2=+b.getAttribute('data-l');store.profiles.forEach(function(p){if(p.id===id)p.lvl=lv2});save();renderParent();return}
     if(act==='reset'||act==='del'){
       if(b.getAttribute('data-arm')!=='1'){b.setAttribute('data-arm','1');b.textContent='Confirmer ?';return}
@@ -2477,7 +2523,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     if(b.id==='pinclear'){delete store.pin;save();renderParent()}
   });
 
-  window.__test={setD:function(v){forceD=v},normUser:normUser,uniqueUser:uniqueUser,ensureUsers:ensureUsers,dlev:dlev,getCur:function(){return cur},makeQ:makeQ,tttAI:tttAI,fiveAI:fiveAI,chessAI:chessAI,sanitize:sanitizeBackup,CH:CH,duoStart:duoStart,duoPlay:duoPlay,getDuo:function(){return duo},build:build,CAT:CAT,keysFor:keysFor,plain:plain,GARDEN:GARDEN,MEDALS:MEDALS,recordGame:recordGame,P:P};
+  window.__test={pickVoice:pickVoice,scoreVoice:scoreVoice,setVoices:function(v){VOICES=v},setD:function(v){forceD=v},normUser:normUser,uniqueUser:uniqueUser,ensureUsers:ensureUsers,dlev:dlev,getCur:function(){return cur},makeQ:makeQ,tttAI:tttAI,fiveAI:fiveAI,chessAI:chessAI,sanitize:sanitizeBackup,CH:CH,duoStart:duoStart,duoPlay:duoPlay,getDuo:function(){return duo},build:build,CAT:CAT,keysFor:keysFor,plain:plain,GARDEN:GARDEN,MEDALS:MEDALS,recordGame:recordGame,P:P};
 
   if(!store.profiles.length){renderWho();openAdd();show('who')}
   else{renderWho();show('who')}
