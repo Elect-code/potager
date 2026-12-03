@@ -193,6 +193,16 @@ button{font:inherit;color:inherit;cursor:pointer}
 .newmedal{background:#fff1c9;border:3px solid var(--ink);border-radius:16px;padding:10px 14px;margin:10px 0;font-weight:800}
 .dmenu{display:grid;gap:14px;margin:18px 0}
 .dstatus{font-family:var(--display);font-weight:800;font-size:22px;text-align:center;margin:10px 0}
+#atCv{width:100%;max-width:560px;display:block;margin:8px auto;border:3px solid var(--ink);border-radius:20px;background:#dff1ff}
+.atctl{max-width:560px;margin:0 auto}
+.atctl label{display:block;font-family:var(--display);font-weight:800;font-size:22px;margin:10px 0 2px}
+.atrow{display:flex;align-items:center;gap:10px}
+.atrow input[type=range]{flex:1;height:44px;accent-color:var(--leaf)}
+.atrow .pill{min-width:52px;font-size:24px}
+.atctl .btn{display:block;margin:14px auto 4px}
+.atlog{max-width:560px;margin:6px auto;font-size:16px;text-align:left}
+.atlog div{padding:3px 0;border-bottom:1px dashed rgba(27,42,78,.25)}
+.btn:disabled{opacity:.5}
 .celeb{background:#fff3c4;border:3px solid var(--ink);border-radius:22px;box-shadow:0 5px 0 var(--ink);padding:12px 14px;text-align:center;font-family:var(--display);font-weight:900;font-size:24px;margin:10px 0;animation:celepop .6s ease-out}
 .celeb .tr{font-size:56px;line-height:1.1}
 .celeb.sad{background:#eaf3ff;font-size:20px}
@@ -294,7 +304,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <button class="pill" id="whoBtn" type="button">Joueur</button>
   </div>
   <div class="mrow"><button class="mascot" id="mHome" type="button" aria-label="Pousse, la mascotte. Touche pour écouter."></button><div class="bubble" id="bHome"></div></div>
-  <div class="row"><button class="btn" id="toGarden" type="button">🌻 Mon jardin et mes médailles</button><button class="btn alt" id="toDuo" type="button">🎲 Jeux à deux</button></div>
+  <div class="row"><button class="btn" id="toGarden" type="button">🌻 Mon jardin et mes médailles</button><button class="btn alt" id="toDuo" type="button">🎲 Jeux à deux</button><button class="btn alt" id="toAtelier" type="button">🔧 Atelier d’ingénieur</button></div>
   <div class="lbl">Ma classe</div>
   <div class="grades" id="grades"></div>
   <div class="lbl">Mon niveau</div>
@@ -310,6 +320,14 @@ button{font:inherit;color:inherit;cursor:pointer}
     <div class="pill static" id="duoTitle">Jeux à deux</div>
   </div>
   <div id="duoBody"></div>
+</section>
+
+<section id="atelier" hidden>
+  <div class="top">
+    <button class="pill" id="atBack" type="button">← Accueil</button>
+    <div class="pill static" id="atTitle">Atelier d’ingénieur</div>
+  </div>
+  <div id="atBody"></div>
 </section>
 
 <section id="garden" hidden>
@@ -932,6 +950,9 @@ button{font:inherit;color:inherit;cursor:pointer}
     {id:'st100',e:'🌟',n:'100 étoiles',d:'Gagner 100 étoiles',ok:function(p){return totalAll(p)>=100}},
     {id:'sk3',e:'🔥',n:'3 jours de suite',d:'Jouer 3 jours de suite',ok:function(p){return p.stats.streak>=3}},
     {id:'sk7',e:'🌈',n:'7 jours de suite',d:'Jouer 7 jours de suite',ok:function(p){return p.stats.streak>=7}},
+    {id:'eng1',e:'🔧',n:'Petit ingénieur',d:'Réussir une mission de catapulte',ok:function(p){return !!(p.eng&&p.eng.missions>=1)}},
+    {id:'eng5',e:'🛠️',n:'Grand ingénieur',d:'Réussir 5 missions de catapulte',ok:function(p){return !!(p.eng&&p.eng.missions>=5)}},
+    {id:'ace',e:'🎯',n:'Tir parfait',d:'Toucher une cible du premier coup',ok:function(p){return !!(p.eng&&p.eng.aces>=1)}},
     {id:'all',e:'🧠',n:'Touche-à-tout',d:'Jouer en maths, français, anglais et logique',ok:function(p){return subjectsPlayed(p)>=4}}
   ];
   function dayStr(off){var d=new Date();d.setDate(d.getDate()+off);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
@@ -1979,6 +2000,182 @@ button{font:inherit;color:inherit;cursor:pointer}
 
   /* ---------- Écrans ---------- */
   var subject='math',key,qs,qi,score,missedNow,locked,timer,cur;
+
+  /* ---------- Atelier d’ingénieur : la catapulte ---------- */
+  var AT=null,AT_FAST=false,atRaf=0,AT_W=360,AT_H=200,AT_GY=170,AT_PX=8.6,AT_X0=30,AT_H0=1.4;
+  function atCfg(){
+    var g=+P().grade,d=dlev(),tol=(g<=1?3.2:g<=3?2.3:1.8)*(d===0?1.4:d===2?.7:1);
+    return {g:g,angleCtl:g>=2,wind:(g>=4&&d>=1)||(g>=3&&d===2),tol:tol,dmin:10,dmax:g<=1?26:34};
+  }
+  function atLanding(f,a,w){
+    var v=f*0.2,th=a*Math.PI/180,vs=v*Math.sin(th),T=(vs+Math.sqrt(vs*vs+2*9.8*AT_H0))/9.8;
+    return {T:T,x:v*Math.cos(th)*T+.5*w*T*T};
+  }
+  function atPos(f,a,w,t){var v=f*0.2,th=a*Math.PI/180;return {x:v*Math.cos(th)*t+.5*w*t*t,y:AT_H0+v*Math.sin(th)*t-4.9*t*t}}
+  function atNewTarget(){
+    var c=AT.cfg,D,prev=AT.D||0,i=0;
+    do{D=Math.round(c.dmin+Math.random()*(c.dmax-c.dmin));i++}while(Math.abs(D-prev)<5&&i<50);
+    AT.D=D;AT.w=c.wind?Math.round((Math.random()*3-1.5)*2)/2:0;
+    AT.tries=0;AT.log=[];AT.marks=[];AT.busy=false;
+  }
+  function atHintForce(){
+    var f,best=50,bd=1e9,d;
+    for(f=10;f<=100;f++){d=Math.abs(atLanding(f,AT.cfg.angleCtl?AT.a:45,AT.w).x-AT.D);if(d<bd){bd=d;best=f}}
+    return Math.round(best/5)*5;
+  }
+  function atMenu(){
+    if(atRaf&&window.cancelAnimationFrame)cancelAnimationFrame(atRaf);
+    AT=null;
+    $('atBody').innerHTML='<p class="small" style="text-align:center">Teste, rate, ajuste et recommence : c’est comme ça que travaillent les ingénieurs !</p><div class="dmenu"><button class="btn" type="button" data-at="catapult">🎯 La catapulte</button><button class="btn alt" type="button" disabled>🌉 Le pont (bientôt)</button><button class="btn alt" type="button" disabled>⛓️ Machine en chaîne (bientôt)</button></div>';
+  }
+  function atStart(){
+    var cfg=atCfg();
+    AT={cfg:cfg,hits:0,total:0,aces:0,f:50,a:45,busy:false,done:false,D:0,w:0,tries:0,log:[],marks:[]};
+    atNewTarget();
+    $('atBody').innerHTML='<div class="dstatus" id="atHead"></div>'+
+      '<canvas id="atCv" width="'+(AT_W*2)+'" height="'+(AT_H*2)+'" role="img" aria-label="Scène de la catapulte et de la cible"></canvas>'+
+      '<div id="atWind" class="small" style="text-align:center"></div>'+
+      '<div class="atctl"><label for="atF">💪 Force : <b id="atFv"></b></label>'+
+      '<div class="atrow"><button class="pill" type="button" data-at="f-" aria-label="Moins de force">−</button><input id="atF" type="range" min="10" max="100" step="1"><button class="pill" type="button" data-at="f+" aria-label="Plus de force">+</button></div>'+
+      (cfg.angleCtl?'<label for="atA">📐 Angle : <b id="atAv"></b></label><div class="atrow"><button class="pill" type="button" data-at="a-" aria-label="Moins d’angle">−</button><input id="atA" type="range" min="15" max="80" step="1"><button class="pill" type="button" data-at="a+" aria-label="Plus d’angle">+</button></div>':'')+
+      '<button class="btn" id="atGo" type="button" data-at="go">🚀 Lancer !</button></div>'+
+      '<div class="dstatus" id="atMsg" role="status"></div><div class="atlog" id="atLog"></div>'+
+      '<div class="row"><button class="pill" type="button" data-at="menu">Autre défi</button></div>';
+    $('atMsg').textContent='Règle la force'+(cfg.angleCtl?' et l’angle':'')+', puis lance !';
+    atSync();
+    speak('Règle la force'+(cfg.angleCtl?' et l’angle':'')+', puis lance la catapulte vers la cible.','fr-CA');
+  }
+  function atSync(){
+    if(!AT)return;
+    var w=AT.w,txt='';
+    $('atHead').textContent='Cible '+Math.min(AT.hits+1,5)+' sur 5';
+    $('atF').value=AT.f;$('atFv').textContent=AT.f;
+    if($('atA')){$('atA').value=AT.a;$('atAv').textContent=AT.a+'°'}
+    if(AT.cfg.wind){
+      txt=w===0?'🌬️ Pas de vent':w>0?'🌬️ Vent dans le dos ➡️ ('+(w<=.5?'léger':w<=1?'moyen':'fort')+') : la balle ira plus loin':'🌬️ Vent de face ⬅️ ('+(-w<=.5?'léger':-w<=1?'moyen':'fort')+') : la balle ira moins loin';
+    }
+    $('atWind').textContent=txt;
+    var h='',i,L=AT.log.slice(-4);
+    for(i=0;i<L.length;i++)h+='<div>'+L[i]+'</div>';
+    $('atLog').innerHTML=h;
+    atDraw(null);
+  }
+  function atDraw(ball){
+    var cv=$('atCv');if(!cv||!cv.getContext||!AT)return;
+    var c=cv.getContext('2d');if(!c)return;
+    var px=function(x){return AT_X0+x*AT_PX},py=function(y){return AT_GY-y*AT_PX},m,x,i,gr;
+    var a=(AT.cfg.angleCtl?AT.a:45)*Math.PI/180,pvx=AT_X0,pvy=py(AT_H0);
+    c.setTransform(2,0,0,2,0,0);
+    gr=c.createLinearGradient(0,0,0,AT_GY);gr.addColorStop(0,'#a9dcff');gr.addColorStop(1,'#e6f5ff');
+    c.fillStyle=gr;c.fillRect(0,0,AT_W,AT_H);
+    c.fillStyle='#ffd45c';c.beginPath();c.arc(AT_W-34,32,16,0,7);c.fill();
+    c.fillStyle='#78cf68';c.fillRect(0,AT_GY,AT_W,AT_H-AT_GY);c.fillStyle='#5dbb55';c.fillRect(0,AT_GY,AT_W,4);
+    c.fillStyle='#1b2a4e';c.font='bold 10px sans-serif';c.textAlign='center';
+    for(m=10;m<=40;m+=10){x=px(m);if(x<AT_W-8){c.fillRect(x-.5,AT_GY,1,5);c.fillText(m+' m',x,AT_GY+17)}}
+    /* drapeaux des essais précédents */
+    for(i=0;i<AT.marks.length;i++){
+      x=px(AT.marks[i]);if(x<AT_W-4&&x>0){
+        c.strokeStyle='#1b2a4e';c.lineWidth=1.5;c.beginPath();c.moveTo(x,AT_GY);c.lineTo(x,AT_GY-18);c.stroke();
+        c.fillStyle='#ff6a5c';c.beginPath();c.moveTo(x,AT_GY-18);c.lineTo(x+10,AT_GY-14);c.lineTo(x,AT_GY-10);c.fill();
+      }
+    }
+    /* catapulte */
+    c.fillStyle='#8a5a2b';c.strokeStyle='#1b2a4e';c.lineWidth=2;
+    c.beginPath();c.moveTo(AT_X0-18,AT_GY);c.lineTo(AT_X0+12,AT_GY);c.lineTo(AT_X0+4,pvy+6);c.lineTo(AT_X0-10,pvy+6);c.closePath();c.fill();c.stroke();
+    c.strokeStyle='#5a3a18';c.lineWidth=4;c.beginPath();c.moveTo(pvx-Math.cos(a)*18,pvy+Math.sin(a)*18);c.lineTo(pvx,pvy);c.stroke();
+    /* ligne de visée */
+    if(!ball){
+      c.strokeStyle='rgba(27,42,78,.55)';c.lineWidth=2;c.setLineDash([4,4]);
+      c.beginPath();c.moveTo(pvx,pvy);c.lineTo(pvx+Math.cos(a)*AT.f*.55,pvy-Math.sin(a)*AT.f*.55);c.stroke();c.setLineDash([]);
+    }
+    /* balle */
+    var bx=ball?px(ball.x):pvx,by=ball?py(ball.y):pvy;
+    if(ball){c.fillStyle='rgba(0,0,0,.15)';c.beginPath();c.ellipse(bx,AT_GY+2,5,2,0,0,7);c.fill()}
+    c.fillStyle='#ff9f1c';c.strokeStyle='#1b2a4e';c.lineWidth=1.5;c.beginPath();c.arc(bx,by,5,0,7);c.fill();c.stroke();
+    /* cible : un seau */
+    var tx=px(AT.D),tw=AT.cfg.tol*AT_PX;
+    c.fillStyle='#ff6a5c';c.strokeStyle='#1b2a4e';c.lineWidth=2;
+    c.beginPath();c.moveTo(tx-tw,AT_GY-18);c.lineTo(tx+tw,AT_GY-18);c.lineTo(tx+tw*.75,AT_GY);c.lineTo(tx-tw*.75,AT_GY);c.closePath();c.fill();c.stroke();
+    c.fillStyle='#fff';c.fillRect(tx-tw*.88,AT_GY-12,tw*1.76,5);
+    c.font='16px sans-serif';c.fillText('⭐',tx,AT_GY-24);
+  }
+  function atFire(){
+    if(!AT||AT.busy||AT.done)return;
+    AT.busy=true;AT.tries++;AT.total++;
+    var f=AT.f,a=AT.cfg.angleCtl?AT.a:45,w=AT.w,L=atLanding(f,a,w),t0=null,go=$('atGo');
+    if(go)go.disabled=true;
+    function end(){atResolve(f,a,L.x)}
+    if(AT_FAST||!window.requestAnimationFrame){end();return}
+    function step(ts){
+      if(t0===null)t0=ts;
+      var t=Math.min(L.T,(ts-t0)/1000*1.1);
+      atDraw(atPos(f,a,w,t));
+      if(t<L.T)atRaf=requestAnimationFrame(step);else end();
+    }
+    atRaf=requestAnimationFrame(step);
+  }
+  function atResolve(f,a,x){
+    if(!AT)return;
+    var c=AT.cfg,dx=x-AT.D,hit=Math.abs(dx)<=c.tol,msg,say,diff=Math.round(Math.abs(dx)),go=$('atGo');
+    AT.marks.push(x);
+    if(hit){
+      AT.hits++;if(AT.tries===1)AT.aces++;
+      AT.log.push('Essai '+AT.tries+' : force '+f+(c.angleCtl?', angle '+a+'°':'')+' → 🎯 touché !');
+      msg='🎯 Dans le mille !';say='Dans le mille ! Bravo !';
+      $('atMsg').textContent=msg;speak(say,'fr-CA');confetti();
+      var nxt=function(){
+        if(!AT)return;
+        if(AT.hits>=5){atFinish();return}
+        atNewTarget();atSync();$('atMsg').textContent='Nouvelle cible ! Règle la force'+(c.angleCtl?' et l’angle':'')+'.';if(go)go.disabled=false;
+      };
+      atSync();$('atMsg').textContent=msg;
+      if(AT_FAST)nxt();else setTimeout(nxt,1600);
+      return;
+    }
+    msg=dx<0?'Trop court !':'Trop loin !';
+    say=dx<0?'Trop court ! Augmente la force.':'Trop loin ! Diminue la force.';
+    AT.log.push('Essai '+AT.tries+' : force '+f+(c.angleCtl?', angle '+a+'°':'')+' → '+(dx<0?'trop court':'trop loin')+(c.g>=2?' (de '+diff+' m)':''));
+    if(c.g<=1&&AT.tries>=3)msg+=' Astuce : essaie une force proche de '+atHintForce()+'.';
+    else if(c.angleCtl&&AT.tries>=5)msg+=' Astuce : un angle autour de 45° va le plus loin.';
+    AT.busy=false;atSync();$('atMsg').textContent=msg;speak(say,'fr-CA');
+    if(go)go.disabled=false;
+  }
+  function atFinish(){
+    var p=P(),stars=AT.total<=8?3:AT.total<=12?2:1,s='',i;
+    AT.done=true;
+    p.eng=p.eng||{missions:0,aces:0,best:0};
+    p.eng.missions++;p.eng.aces+=AT.aces;p.eng.best=Math.max(p.eng.best||0,stars);
+    var gd=ensureGarden(p),won=1+stars+(dlev()===2?1:0);gd.drops+=won;
+    var med=recordGame(stars===3);save();
+    for(i=0;i<3;i++)s+=i<stars?'⭐':'☆';
+    $('atBody').innerHTML='<div class="celeb"><div class="tr">🏆</div>Mission réussie !<br>5 cibles en '+AT.total+' essais</div>'+
+      '<div class="dstatus" style="font-size:36px">'+s+'</div>'+
+      '<p class="small" style="text-align:center">+'+won+' goutte'+(won>1?'s':'')+' d’eau pour ton jardin 💧'+(med.length?'<br>Nouvelle médaille : '+med[0].e+' '+med[0].n:'')+'</p>'+
+      '<div class="row"><button class="btn" type="button" data-at="catapult">Rejouer</button><button class="pill" type="button" data-at="menu">Autre défi</button></div>';
+    confetti();speak('Mission réussie ! '+(stars===3?'Trois étoiles !':stars+' étoile'+(stars>1?'s':'')+' !'),'fr-CA');
+  }
+  $('toAtelier').addEventListener('click',function(){atMenu();show('atelier');speak('Atelier d’ingénieur !','fr-CA')});
+  $('atBack').addEventListener('click',function(){if(atRaf&&window.cancelAnimationFrame)cancelAnimationFrame(atRaf);AT=null;renderHome();show('home')});
+  $('atBody').addEventListener('click',function(e){
+    var b=e.target.closest?e.target.closest('button'):null,k=b&&b.getAttribute('data-at');
+    if(!k)return;
+    if(k==='catapult')atStart();
+    else if(k==='menu')atMenu();
+    else if(k==='go')atFire();
+    else if(AT&&!AT.busy){
+      if(k==='f-')AT.f=Math.max(10,AT.f-5);
+      else if(k==='f+')AT.f=Math.min(100,AT.f+5);
+      else if(k==='a-')AT.a=Math.max(15,AT.a-5);
+      else if(k==='a+')AT.a=Math.min(80,AT.a+5);
+      atSync();
+    }
+  });
+  $('atBody').addEventListener('input',function(e){
+    if(!AT||AT.busy)return;
+    if(e.target.id==='atF'){AT.f=+e.target.value;$('atFv').textContent=AT.f;atDraw(null)}
+    if(e.target.id==='atA'){AT.a=+e.target.value;$('atAv').textContent=AT.a+'°';atDraw(null)}
+  });
+
   function show(id){
     $('who').hidden=id!=='who';
     $('parentSec').hidden=id!=='parentSec';
@@ -1986,6 +2183,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     $('menu').hidden=id!=='menu';
     $('garden').hidden=id!=='garden';
     $('duo').hidden=id!=='duo';
+    $('atelier').hidden=id!=='atelier';
     $('play').hidden=id!=='play';
     window.scrollTo(0,0);
   }
@@ -2353,6 +2551,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       if(c)codes[c]=1;
       var q={id:id,name:p.name.trim().slice(0,20),avatar:typeof p.avatar==='string'&&p.avatar?p.avatar.slice(0,8):'🌱',grade:/^[0-6]$/.test(String(p.grade))?String(p.grade):'3',tables:isObj(p.tables)?p.tables:{},missed:isObj(p.missed)?p.missed:{},user:c,lvl:(p.lvl===1||p.lvl===2)?p.lvl:0};
       if(isObj(p.garden))q.garden=p.garden;
+      if(isObj(p.eng))q.eng=p.eng;
       if(isObj(p.stats))q.stats=p.stats;
       if(isObj(p.medals))q.medals=p.medals;
       ps.push(q);
@@ -2559,7 +2758,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     if(b.id==='pinclear'){delete store.pin;save();renderParent()}
   });
 
-  window.__test={pickVoice:pickVoice,scoreVoice:scoreVoice,setVoices:function(v){VOICES=v},setD:function(v){forceD=v},normUser:normUser,uniqueUser:uniqueUser,ensureUsers:ensureUsers,dlev:dlev,getCur:function(){return cur},makeQ:makeQ,tttAI:tttAI,fiveAI:fiveAI,chessAI:chessAI,sanitize:sanitizeBackup,CH:CH,duoStart:duoStart,duoPlay:duoPlay,getDuo:function(){return duo},build:build,CAT:CAT,keysFor:keysFor,plain:plain,GARDEN:GARDEN,MEDALS:MEDALS,recordGame:recordGame,P:P};
+  window.__test={at:{state:function(){return AT},landing:atLanding,fast:function(v){AT_FAST=v},hint:function(){return atHintForce()}},pickVoice:pickVoice,scoreVoice:scoreVoice,setVoices:function(v){VOICES=v},setD:function(v){forceD=v},normUser:normUser,uniqueUser:uniqueUser,ensureUsers:ensureUsers,dlev:dlev,getCur:function(){return cur},makeQ:makeQ,tttAI:tttAI,fiveAI:fiveAI,chessAI:chessAI,sanitize:sanitizeBackup,CH:CH,duoStart:duoStart,duoPlay:duoPlay,getDuo:function(){return duo},build:build,CAT:CAT,keysFor:keysFor,plain:plain,GARDEN:GARDEN,MEDALS:MEDALS,recordGame:recordGame,P:P};
 
   if(!store.profiles.length){renderWho();openAdd();show('who')}
   else{renderWho();show('who')}
