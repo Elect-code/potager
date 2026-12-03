@@ -237,8 +237,9 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div class="profiles" id="profiles"></div>
   <div class="panel formbox" id="addbox" hidden>
     <h2>Nouveau profil</h2>
-    <label for="pname">Prénom ou surnom</label>
-    <input class="field" id="pname" type="text" maxlength="20" autocomplete="off">
+    <label for="pname">Surnom</label>
+    <input class="field" id="pname" type="text" maxlength="20" autocomplete="off" placeholder="ex. Super Léo">
+    <p class="small">Un surnom suffit : pas besoin du vrai prénom ni du nom de famille.</p>
     <label for="puser">Nom d’utilisateur (pour se connecter)</label>
     <input class="field" id="puser" type="text" maxlength="16" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
     <p class="small">3 à 16 lettres ou chiffres, sans accent ni espace. Il doit être unique sur cet appareil.</p>
@@ -262,7 +263,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <button class="pill" id="addBtn" type="button">✨ Je suis nouveau</button>
     <button class="pill" id="toParent" type="button">Espace parent</button>
   </div>
-  <p class="small" style="text-align:center;margin-top:18px">Jeu fait maison, gratuit et sans publicité. Aucune donnée n’est envoyée : les prénoms, noms d’utilisateur et scores restent sur cet appareil. Le contenu a été créé avec l’aide d’une IA et n’a pas été relu par une enseignante ou un enseignant : il peut contenir des erreurs.</p>
+  <p class="small" style="text-align:center;margin-top:18px">Jeu fait maison, gratuit et sans publicité. Aucune donnée n’est envoyée : les surnoms, noms d’utilisateur et scores restent sur cet appareil. Le contenu a été créé avec l’aide d’une IA et n’a pas été relu par une enseignante ou un enseignant : il peut contenir des erreurs.</p>
 </section>
 
 <section id="parentSec" hidden>
@@ -2289,9 +2290,9 @@ button{font:inherit;color:inherit;cursor:pointer}
   }
   function createProfile(){
     var name=($('pname').value||'').replace(/\s+/g,' ').trim(),err=$('perr');
-    if(!name){err.textContent='Écris un prénom ou un surnom.';return}
+    if(!name){err.textContent='Écris un surnom.';return}
     if(store.profiles.length>=8){err.textContent='Huit profils au maximum.';return}
-    if(store.profiles.some(function(p){return p.name.toLowerCase()===name.toLowerCase()})){err.textContent='Ce prénom existe déjà.';return}
+    if(store.profiles.some(function(p){return p.name.toLowerCase()===name.toLowerCase()})){err.textContent='Ce surnom existe déjà.';return}
     var u=normUser($('puser').value);
     if(!u)u=uniqueUser(name);
     if(!validUser(u)){err.textContent='Le nom d’utilisateur doit avoir 3 à 16 lettres ou chiffres, sans accent ni espace.';return}
