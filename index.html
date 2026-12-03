@@ -203,15 +203,19 @@ button{font:inherit;color:inherit;cursor:pointer}
 .atlog{max-width:560px;margin:6px auto;font-size:16px;text-align:left}
 .atlog div{padding:3px 0;border-bottom:1px dashed rgba(27,42,78,.25)}
 .btn:disabled{opacity:.5}
-.ccrow{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:8px auto;max-width:560px}
-.ccb{font-family:var(--display);font-weight:800;font-size:16px;min-width:92px;min-height:92px;padding:6px 8px;border:3px solid var(--ink);border-radius:18px;background:#fff;color:var(--ink);cursor:pointer;line-height:1.15}
-.ccb .em{display:block;font-size:30px}
-.ccb .io{display:block;font-size:18px}
+.ccrow{display:flex;flex-wrap:nowrap;justify-content:center;gap:4px;margin:8px auto;max-width:560px}
+.ccrow.wrap{flex-wrap:wrap;gap:8px}
+.ccb{font-family:var(--display);font-weight:800;font-size:11px;flex:1 1 0;min-width:0;min-height:84px;padding:4px 2px;border:3px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);cursor:pointer;line-height:1.1;transition:transform .15s,background .2s,opacity .2s;overflow:hidden;-webkit-tap-highlight-color:transparent}
+.ccb .em{display:block;font-size:26px}
+.ccb .io{display:block;font-size:14px}
+.ccb.end{flex:0 0 46px;font-size:22px;cursor:default;background:#fff7d6}
 .ccb.empty{background:rgba(255,255,255,.55);border-style:dashed;font-size:28px}
-.ccb.on{background:var(--sun)}
+.ccrow.wrap .ccb{flex:0 0 92px;font-size:15px;min-height:96px}
+.ccrow.wrap .ccb .em{font-size:30px}
+.ccb.used{opacity:.25}
+.ccb.on{background:var(--sun);transform:scale(1.1)}
 .ccb.ok{background:#bff0d6}
 .ccb.bad{background:#ffc4bd}
-.ccb.fix{cursor:default;background:#fff7d6}
 .brctl{display:flex;align-items:center;justify-content:center;gap:12px;margin:8px 0;font-family:var(--display);font-weight:800;font-size:22px}
 .brctl .pill{min-width:56px;font-size:26px}
 .celeb{background:#fff3c4;border:3px solid var(--ink);border-radius:22px;box-shadow:0 5px 0 var(--ink);padding:12px 14px;text-align:center;font-family:var(--display);font-weight:900;font-size:24px;margin:10px 0;animation:celepop .6s ease-out}
@@ -2214,6 +2218,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 
   /* --- Le pont --- */
   var BR_LV=[{G:6,W:3},{G:8,W:4},{G:10,W:6},{G:12,W:8},{G:12,W:10}];
+  var BR_LV2=[{G:6,W:5},{G:8,W:9},{G:10,W:14},{G:12,W:20},{G:12,W:30}];
+  function brL(){return BR.fixedT?BR_LV:BR_LV2}
   function brCap(G,p,t){return 6*t*t/(G/(p+1))}
   function brCost(G,p,t){return t*G+p*3}
   function brOpt(G,W,fixedT){
@@ -2225,12 +2231,13 @@ button{font:inherit;color:inherit;cursor:pointer}
   }
   function brFmt(n){return (Math.round(n*10)/10+'').replace('.',',')}
   function brStart(){
-    BR={lv:0,p:1,t:3,tries:0,stars:[],busy:false,fixedT:+P().grade<=1};
+    var ft=+P().grade<=1;
+    BR={lv:0,p:ft?1:0,t:ft?3:1,tries:0,stars:[],busy:false,fixedT:ft};
     brRender();
     speak('Construis un pont assez solide pour le camion.','fr-CA');
   }
   function brRender(){
-    var L=BR_LV[BR.lv];
+    var L=brL()[BR.lv];
     $('atBody').innerHTML='<div class="dstatus" id="brHead"></div>'+
       '<canvas id="atCv" width="'+(AT_W*2)+'" height="'+(AT_H*2)+'" role="img" aria-label="Pont au-dessus de la rivière et camion"></canvas>'+
       '<div class="brctl">🏗️ Piliers <button class="pill" type="button" data-br="p-" aria-label="Moins de piliers">−</button><b id="brP"></b><button class="pill" type="button" data-br="p+" aria-label="Plus de piliers">+</button></div>'+
@@ -2244,7 +2251,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   }
   function brSync(){
     if(!BR)return;
-    var L=BR_LV[BR.lv];
+    var L=brL()[BR.lv];
     $('brHead').textContent='Pont '+(BR.lv+1)+' sur 5 · camion de '+L.W+' t';
     $('brP').textContent=BR.p;
     if($('brT'))$('brT').textContent=BR.t;
@@ -2254,7 +2261,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   function brDraw(o){
     var cv=$('atCv');if(!cv||!cv.getContext||!BR)return;
     var c=cv.getContext('2d');if(!c)return;
-    var L=BR_LV[BR.lv],p=BR.p,th=BR.t*3,sp=260/(p+1),i,x0,x1,xm,dr,gr;
+    var L=brL()[BR.lv],p=BR.p,th=BR.t*3,sp=260/(p+1),i,x0,x1,xm,dr,gr;
     c.setTransform(2,0,0,2,0,0);
     gr=c.createLinearGradient(0,0,0,110);gr.addColorStop(0,'#a9dcff');gr.addColorStop(1,'#e6f5ff');
     c.fillStyle=gr;c.fillRect(0,0,AT_W,AT_H);
@@ -2280,7 +2287,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   }
   function brFire(){
     if(!BR||BR.busy)return;
-    var L=BR_LV[BR.lv],cap=brCap(L.G,BR.p,BR.t),ok=cap>=L.W,sp=260/(BR.p+1),fx=50+sp/2,ex=345,tgt=ok?ex:fx,t0=null,go=$('brGo');
+    var L=brL()[BR.lv],cap=brCap(L.G,BR.p,BR.t),ok=cap>=L.W,sp=260/(BR.p+1),fx=50+sp/2,ex=345,tgt=ok?ex:fx,t0=null,go=$('brGo');
     BR.busy=true;BR.tries++;
     if(go)go.disabled=true;
     function end(){brResolve(ok,cap)}
@@ -2298,7 +2305,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   }
   function brResolve(ok,cap){
     if(!BR)return;
-    var L=BR_LV[BR.lv],go=$('brGo'),m,st,r;
+    var L=brL()[BR.lv],go=$('brGo'),m,st,r;
     if(ok){
       if(BR.fixedT)st=BR.tries<=2?3:BR.tries<=4?2:1;
       else{r=brCost(L.G,BR.p,BR.t)/brOpt(L.G,L.W,false);st=r<=1.3?3:r<=1.8?2:1}
@@ -2308,14 +2315,14 @@ button{font:inherit;color:inherit;cursor:pointer}
       var nxt=function(){
         if(!BR)return;
         if(BR.lv>=4){atEnd('bridges',BR.stars,'data-br="start"','Pont terminé !<br>5 camions sont passés');return}
-        BR.lv++;BR.p=1;BR.t=3;BR.tries=0;BR.busy=false;brRender();
-        $('atMsg').textContent='Nouveau camion ! Il pèse '+BR_LV[BR.lv].W+' tonnes.';
+        BR.lv++;BR.p=BR.fixedT?1:0;BR.t=BR.fixedT?3:1;BR.tries=0;BR.busy=false;brRender();
+        $('atMsg').textContent='Nouveau camion ! Il pèse '+brL()[BR.lv].W+' tonnes.';
       };
       if(BR_FAST)nxt();else ccT.push(setTimeout(nxt,1700));
       return;
     }
     m='💥 Le pont a cassé !';
-    if(!BR.fixedT)m+=' Il tient '+brFmt(cap)+' t, le camion pèse '+L.W+' t.';
+    if(!BR.fixedT&&+P().grade<=3)m+=' Il tient '+brFmt(cap)+' t, le camion pèse '+L.W+' t.';
     m+=BR.fixedT||BR.t>=5?' Ajoute un pilier.':(BR.p<3?' Ajoute un pilier ou prends une poutre plus épaisse.':' Prends une poutre plus épaisse.');
     BR.busy=false;$('atMsg').textContent=m;speak('Le pont a cassé ! Ajoute un pilier.','fr-CA');
     brDraw({x:50+130/(BR.p+1),y:150,b:1});
@@ -2370,41 +2377,63 @@ button{font:inherit;color:inherit;cursor:pointer}
     var N=+P().grade<=1?3:5;
     CC={lv:0,N:N,slots:[],runs:0,stars:[],busy:false};
     CC.slots=[];
-    ccRender();
+    ccBuild();
     speak('Assemble les pièces pour que la machine sonne la cloche.','fr-CA');
   }
   function ccLv(){return CC_LV[CC.lv]}
-  function ccPieceHtml(id,cls,att){
+  function ccPieceHtml(id){
     var pc=CC_P[id];
-    return '<button class="ccb '+cls+'" type="button" '+att+'><span class="em">'+pc.e+'</span>'+pc.n+'<span class="io">'+CC_T[pc.i]+'➜'+CC_T[pc.o]+'</span></button>';
+    return '<span class="em">'+pc.e+'</span>'+pc.n+'<span class="io">'+CC_T[pc.i]+'➜'+CC_T[pc.o]+'</span>';
   }
-  function ccRender(st){
-    var L=ccLv(),i,h='',used={};
-    for(i=0;i<CC.slots.length;i++)used[CC.slots[i]]=1;
+  function ccBuild(){
+    var L=ccLv(),i,h='';
     h+='<div class="dstatus">Machine '+(CC.lv+1)+' sur '+CC.N+'</div>';
-    h+='<p class="small" style="text-align:center">Chaque pièce attend quelque chose à gauche et donne quelque chose à droite. Les symboles doivent se suivre ! 👉 poussée · ⚪ roulement · ⬇️ chute</p>';
-    h+='<div class="ccrow"><button class="ccb fix" type="button" disabled><span class="em">👆</span>Départ<span class="io">➜'+CC_T[L.s]+'</span></button>';
-    for(i=0;i<L.n;i++){
-      var cls=(st&&st.on===i?'on ':'')+(st&&st.okTo>i?'ok ':'')+(st&&st.bad===i?'bad ':'');
-      if(CC.slots[i])h+=ccPieceHtml(CC.slots[i],cls,'data-cc="rm" data-i="'+i+'" aria-label="Retirer"');
-      else h+='<button class="ccb empty '+cls+'" type="button" disabled>?</button>';
-    }
-    h+='<button class="ccb fix '+(st&&st.bad===L.n?'bad':st&&st.win?'ok':'')+'" type="button" disabled><span class="em">🔔</span>Cloche<span class="io">'+CC_T[L.g]+'➜</span></button></div>';
-    h+='<div class="small" style="text-align:center">Pièces disponibles :</div><div class="ccrow">';
-    for(i=0;i<L.pool.length;i++)if(!used[L.pool[i]])h+=ccPieceHtml(L.pool[i],'','data-cc="add" data-id="'+L.pool[i]+'"');
+    h+='<p class="small" style="text-align:center">Touche les pièces pour les placer dans l’ordre. Les symboles doivent se suivre ! 👉 poussée · ⚪ roulement · ⬇️ chute</p>';
+    h+='<div class="ccrow" id="ccRow"><button class="ccb end" type="button" disabled aria-label="Départ">👆<span class="io">'+CC_T[L.s]+'</span></button>';
+    for(i=0;i<L.n;i++)h+='<button class="ccb empty" type="button" data-cc="rm" data-i="'+i+'" aria-label="Case '+(i+1)+'">?</button>';
+    h+='<button class="ccb end" id="ccBell" type="button" disabled aria-label="Cloche">🔔<span class="io">'+CC_T[L.g]+'</span></button></div>';
+    h+='<div class="small" style="text-align:center">Pièces disponibles :</div><div class="ccrow wrap" id="ccPool">';
+    for(i=0;i<L.pool.length;i++)h+='<button class="ccb" type="button" data-cc="add" data-id="'+L.pool[i]+'">'+ccPieceHtml(L.pool[i])+'</button>';
     h+='</div><div class="atctl"><button class="btn" type="button" data-cc="go">▶️ Déclencher</button></div>'+
        '<div class="dstatus" id="atMsg" role="status"></div>'+
        '<div class="row"><button class="pill" type="button" data-cc="clear">↺ Tout vider</button><button class="pill" type="button" data-at="menu">Autre défi</button></div>';
     $('atBody').innerHTML=h;
+    ccUpdate();
+  }
+  function ccUpdate(st){
+    if(!CC)return;
+    var L=ccLv(),row=$('ccRow'),pool=$('ccPool'),i,el,used={};
+    if(!row||!pool)return;
+    for(i=0;i<L.n;i++){
+      el=row.children[i+1];
+      var id=CC.slots[i],cls='ccb';
+      if(id){used[id]=1;el.innerHTML=ccPieceHtml(id)}else{cls+=' empty';el.textContent='?'}
+      if(st){
+        if(st.on===i)cls+=' on';
+        if(st.okTo>i)cls+=' ok';
+        if(st.bad===i)cls+=' bad';
+      }
+      el.className=cls;
+    }
+    $('ccBell').className='ccb end'+(st&&st.bad===L.n?' bad':st&&st.win?' ok':'');
+    for(i=0;i<pool.children.length;i++){
+      el=pool.children[i];
+      el.className='ccb'+(used[el.getAttribute('data-id')]?' used':'');
+    }
   }
   function ccMsg(t){var m=$('atMsg');if(m)m.textContent=t}
   function ccClick(k,b){
     if(k==='start'){ccStart();return}
     if(!CC||CC.busy)return;
-    var L=ccLv();
-    if(k==='add'){if(CC.slots.length<L.n){CC.slots.push(b.getAttribute('data-id'));ccRender()}}
-    else if(k==='rm'){CC.slots.splice(+b.getAttribute('data-i'),1);ccRender()}
-    else if(k==='clear'){CC.slots=[];ccRender()}
+    var L=ccLv(),id,i;
+    if(k==='add'){
+      id=b.getAttribute('data-id');
+      if(CC.slots.indexOf(id)>=0||CC.slots.length>=L.n)return;
+      CC.slots.push(id);ccMsg('');ccUpdate();
+    }else if(k==='rm'){
+      i=+b.getAttribute('data-i');
+      if(i<CC.slots.length){CC.slots.splice(i,1);ccMsg('');ccUpdate()}
+    }else if(k==='clear'){CC.slots=[];ccMsg('');ccUpdate()}
     else if(k==='go')ccRun();
   }
   function ccRun(){
@@ -2415,9 +2444,9 @@ button{font:inherit;color:inherit;cursor:pointer}
     var upto=r.bad<0?L.n:r.bad;
     function show(n){
       if(!CC)return;
-      if(n<upto){ccRender({on:n,okTo:n});ccT.push(setTimeout(function(){show(n+1)},CC_FAST?0:650));return}
+      if(n<upto){ccUpdate({on:n,okTo:n});ccT.push(setTimeout(function(){show(n+1)},CC_FAST?0:420));return}
       if(r.bad<0){win();return}
-      ccRender({bad:r.bad,okTo:r.bad});
+      ccUpdate({bad:r.bad,okTo:r.bad});
       if(r.bad<L.n){
         var pc=CC_P[CC.slots[r.bad]];
         msg='Ça ne s’enchaîne pas ici : avant, on a '+CC_TN[r.cur]+' '+CC_T[r.cur]+', mais '+pc.n+' attend '+CC_TN[pc.i]+' '+CC_T[pc.i]+'.';
@@ -2428,14 +2457,14 @@ button{font:inherit;color:inherit;cursor:pointer}
     function win(){
       var st=CC.runs<=1?3:CC.runs<=3?2:1;
       CC.stars.push(st);
-      ccRender({okTo:L.n,win:true});
+      ccUpdate({okTo:L.n,win:true});
       ccMsg('🔔 Ding ding ! La machine marche !');speak('Ding ding ! La machine marche !','fr-CA');confetti();
       var nxt=function(){
         if(!CC)return;
         if(CC.lv>=CC.N-1){atEnd('chains',CC.stars,'data-cc="start"','Machine terminée !<br>'+CC.N+' machines en chaîne');return}
-        CC.lv++;CC.slots=[];CC.runs=0;CC.busy=false;ccRender();
+        CC.lv++;CC.slots=[];CC.runs=0;CC.busy=false;ccBuild();
       };
-      if(CC_FAST)nxt();else ccT.push(setTimeout(nxt,1700));
+      if(CC_FAST)nxt();else ccT.push(setTimeout(nxt,1300));
     }
     show(0);
   }
@@ -3027,7 +3056,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     if(b.id==='pinclear'){delete store.pin;save();renderParent()}
   });
 
-  window.__test={br:{state:function(){return BR},cap:brCap,cost:brCost,opt:brOpt,lv:BR_LV,fast:function(v){BR_FAST=v}},cc:{state:function(){return CC},lv:CC_LV,solve:ccSolve,check:ccCheck,pcs:CC_P,fast:function(v){CC_FAST=v}},at:{state:function(){return AT},landing:atLanding,fast:function(v){AT_FAST=v},hint:function(){return atHintForce()}},pickVoice:pickVoice,scoreVoice:scoreVoice,setVoices:function(v){VOICES=v},setD:function(v){forceD=v},normUser:normUser,uniqueUser:uniqueUser,ensureUsers:ensureUsers,dlev:dlev,getCur:function(){return cur},makeQ:makeQ,tttAI:tttAI,fiveAI:fiveAI,chessAI:chessAI,sanitize:sanitizeBackup,CH:CH,duoStart:duoStart,duoPlay:duoPlay,getDuo:function(){return duo},build:build,CAT:CAT,keysFor:keysFor,plain:plain,GARDEN:GARDEN,MEDALS:MEDALS,recordGame:recordGame,P:P};
+  window.__test={br:{state:function(){return BR},cap:brCap,cost:brCost,opt:brOpt,lv:BR_LV,levels:function(){return brL()},fast:function(v){BR_FAST=v}},cc:{state:function(){return CC},lv:CC_LV,solve:ccSolve,check:ccCheck,pcs:CC_P,fast:function(v){CC_FAST=v}},at:{state:function(){return AT},landing:atLanding,fast:function(v){AT_FAST=v},hint:function(){return atHintForce()}},pickVoice:pickVoice,scoreVoice:scoreVoice,setVoices:function(v){VOICES=v},setD:function(v){forceD=v},normUser:normUser,uniqueUser:uniqueUser,ensureUsers:ensureUsers,dlev:dlev,getCur:function(){return cur},makeQ:makeQ,tttAI:tttAI,fiveAI:fiveAI,chessAI:chessAI,sanitize:sanitizeBackup,CH:CH,duoStart:duoStart,duoPlay:duoPlay,getDuo:function(){return duo},build:build,CAT:CAT,keysFor:keysFor,plain:plain,GARDEN:GARDEN,MEDALS:MEDALS,recordGame:recordGame,P:P};
 
   if(!store.profiles.length){renderWho();openAdd();show('who')}
   else{renderWho();show('who')}
