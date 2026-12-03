@@ -2229,6 +2229,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     }
     return best;
   }
+  function brBudget(G,W,ft){var o=brOpt(G,W,ft);return ft?o+3:Math.ceil(o*1.35)}
   function brFmt(n){return (Math.round(n*10)/10+'').replace('.',',')}
   function brStart(){
     var ft=+P().grade<=1;
@@ -2255,7 +2256,8 @@ button{font:inherit;color:inherit;cursor:pointer}
     $('brHead').textContent='Pont '+(BR.lv+1)+' sur 5 · camion de '+L.W+' t';
     $('brP').textContent=BR.p;
     if($('brT'))$('brT').textContent=BR.t;
-    $('brCost').textContent=BR.fixedT?'':'Coût : '+brCost(L.G,BR.p,BR.t)+' 💰 (moins c’est cher, plus tu gagnes d’étoiles)';
+    var cost=brCost(L.G,BR.p,BR.t),bud=brBudget(L.G,L.W,BR.fixedT),over=cost>bud;
+    $('brCost').innerHTML='Budget : <b>'+bud+'</b> 💰 · Coût du pont : <b style="color:'+(over?'#d6382a':'inherit')+'">'+cost+'</b> 💰'+(over?' — trop cher !':'')+(BR.fixedT?'':'<br>Moins tu dépenses, plus tu gagnes d’étoiles.');
     brDraw(null);
   }
   function brDraw(o){
@@ -2288,6 +2290,10 @@ button{font:inherit;color:inherit;cursor:pointer}
   function brFire(){
     if(!BR||BR.busy)return;
     var L=brL()[BR.lv],cap=brCap(L.G,BR.p,BR.t),ok=cap>=L.W,sp=260/(BR.p+1),fx=50+sp/2,ex=345,tgt=ok?ex:fx,t0=null,go=$('brGo');
+    if(brCost(L.G,BR.p,BR.t)>brBudget(L.G,L.W,BR.fixedT)){
+      $('atMsg').textContent='💸 Ce pont coûte trop cher ! Ton budget est de '+brBudget(L.G,L.W,BR.fixedT)+' 💰.';
+      speak('Ce pont coûte trop cher. Respecte le budget.','fr-CA');return;
+    }
     BR.busy=true;BR.tries++;
     if(go)go.disabled=true;
     function end(){brResolve(ok,cap)}
@@ -2308,7 +2314,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     var L=brL()[BR.lv],go=$('brGo'),m,st,r;
     if(ok){
       if(BR.fixedT)st=BR.tries<=2?3:BR.tries<=4?2:1;
-      else{r=brCost(L.G,BR.p,BR.t)/brOpt(L.G,L.W,false);st=r<=1.3?3:r<=1.8?2:1}
+      else{r=brCost(L.G,BR.p,BR.t)/brOpt(L.G,L.W,false);st=r<=1.1?3:r<=1.25?2:1}
       BR.stars.push(st);
       $('atMsg').textContent='🎉 Le pont tient ! '+(BR.fixedT?'':(st===3?'Très bien pensé !':st===2?'Tu peux faire moins cher.':'Essaie de dépenser moins.'));
       speak('Le pont tient ! Bravo !','fr-CA');confetti();
@@ -3056,7 +3062,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     if(b.id==='pinclear'){delete store.pin;save();renderParent()}
   });
 
-  window.__test={br:{state:function(){return BR},cap:brCap,cost:brCost,opt:brOpt,lv:BR_LV,levels:function(){return brL()},fast:function(v){BR_FAST=v}},cc:{state:function(){return CC},lv:CC_LV,solve:ccSolve,check:ccCheck,pcs:CC_P,fast:function(v){CC_FAST=v}},at:{state:function(){return AT},landing:atLanding,fast:function(v){AT_FAST=v},hint:function(){return atHintForce()}},pickVoice:pickVoice,scoreVoice:scoreVoice,setVoices:function(v){VOICES=v},setD:function(v){forceD=v},normUser:normUser,uniqueUser:uniqueUser,ensureUsers:ensureUsers,dlev:dlev,getCur:function(){return cur},makeQ:makeQ,tttAI:tttAI,fiveAI:fiveAI,chessAI:chessAI,sanitize:sanitizeBackup,CH:CH,duoStart:duoStart,duoPlay:duoPlay,getDuo:function(){return duo},build:build,CAT:CAT,keysFor:keysFor,plain:plain,GARDEN:GARDEN,MEDALS:MEDALS,recordGame:recordGame,P:P};
+  window.__test={br:{state:function(){return BR},cap:brCap,cost:brCost,opt:brOpt,lv:BR_LV,budget:brBudget,levels:function(){return brL()},fast:function(v){BR_FAST=v}},cc:{state:function(){return CC},lv:CC_LV,solve:ccSolve,check:ccCheck,pcs:CC_P,fast:function(v){CC_FAST=v}},at:{state:function(){return AT},landing:atLanding,fast:function(v){AT_FAST=v},hint:function(){return atHintForce()}},pickVoice:pickVoice,scoreVoice:scoreVoice,setVoices:function(v){VOICES=v},setD:function(v){forceD=v},normUser:normUser,uniqueUser:uniqueUser,ensureUsers:ensureUsers,dlev:dlev,getCur:function(){return cur},makeQ:makeQ,tttAI:tttAI,fiveAI:fiveAI,chessAI:chessAI,sanitize:sanitizeBackup,CH:CH,duoStart:duoStart,duoPlay:duoPlay,getDuo:function(){return duo},build:build,CAT:CAT,keysFor:keysFor,plain:plain,GARDEN:GARDEN,MEDALS:MEDALS,recordGame:recordGame,P:P};
 
   if(!store.profiles.length){renderWho();openAdd();show('who')}
   else{renderWho();show('who')}
