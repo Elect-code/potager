@@ -203,6 +203,17 @@ button{font:inherit;color:inherit;cursor:pointer}
 .atlog{max-width:560px;margin:6px auto;font-size:16px;text-align:left}
 .atlog div{padding:3px 0;border-bottom:1px dashed rgba(27,42,78,.25)}
 .btn:disabled{opacity:.5}
+.ccrow{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:8px auto;max-width:560px}
+.ccb{font-family:var(--display);font-weight:800;font-size:16px;min-width:92px;min-height:92px;padding:6px 8px;border:3px solid var(--ink);border-radius:18px;background:#fff;color:var(--ink);cursor:pointer;line-height:1.15}
+.ccb .em{display:block;font-size:30px}
+.ccb .io{display:block;font-size:18px}
+.ccb.empty{background:rgba(255,255,255,.55);border-style:dashed;font-size:28px}
+.ccb.on{background:var(--sun)}
+.ccb.ok{background:#bff0d6}
+.ccb.bad{background:#ffc4bd}
+.ccb.fix{cursor:default;background:#fff7d6}
+.brctl{display:flex;align-items:center;justify-content:center;gap:12px;margin:8px 0;font-family:var(--display);font-weight:800;font-size:22px}
+.brctl .pill{min-width:56px;font-size:26px}
 .celeb{background:#fff3c4;border:3px solid var(--ink);border-radius:22px;box-shadow:0 5px 0 var(--ink);padding:12px 14px;text-align:center;font-family:var(--display);font-weight:900;font-size:24px;margin:10px 0;animation:celepop .6s ease-out}
 .celeb .tr{font-size:56px;line-height:1.1}
 .celeb.sad{background:#eaf3ff;font-size:20px}
@@ -952,6 +963,8 @@ button{font:inherit;color:inherit;cursor:pointer}
     {id:'sk7',e:'🌈',n:'7 jours de suite',d:'Jouer 7 jours de suite',ok:function(p){return p.stats.streak>=7}},
     {id:'eng1',e:'🔧',n:'Petit ingénieur',d:'Réussir une mission de catapulte',ok:function(p){return !!(p.eng&&p.eng.missions>=1)}},
     {id:'eng5',e:'🛠️',n:'Grand ingénieur',d:'Réussir 5 missions de catapulte',ok:function(p){return !!(p.eng&&p.eng.missions>=5)}},
+    {id:'engbr',e:'🌉',n:'Bâtisseur de ponts',d:'Réussir une mission du pont',ok:function(p){return !!(p.eng&&p.eng.bridges>=1)}},
+    {id:'engcc',e:'⛓️',n:'Maître des machines',d:'Réussir une machine en chaîne',ok:function(p){return !!(p.eng&&p.eng.chains>=1)}},
     {id:'ace',e:'🎯',n:'Tir parfait',d:'Toucher une cible du premier coup',ok:function(p){return !!(p.eng&&p.eng.aces>=1)}},
     {id:'all',e:'🧠',n:'Touche-à-tout',d:'Jouer en maths, français, anglais et logique',ok:function(p){return subjectsPlayed(p)>=4}}
   ];
@@ -2024,9 +2037,8 @@ button{font:inherit;color:inherit;cursor:pointer}
     return Math.round(best/5)*5;
   }
   function atMenu(){
-    if(atRaf&&window.cancelAnimationFrame)cancelAnimationFrame(atRaf);
-    AT=null;
-    $('atBody').innerHTML='<p class="small" style="text-align:center">Teste, rate, ajuste et recommence : c’est comme ça que travaillent les ingénieurs !</p><div class="dmenu"><button class="btn" type="button" data-at="catapult">🎯 La catapulte</button><button class="btn alt" type="button" disabled>🌉 Le pont (bientôt)</button><button class="btn alt" type="button" disabled>⛓️ Machine en chaîne (bientôt)</button></div>';
+    atCancel();
+    $('atBody').innerHTML='<p class="small" style="text-align:center">Teste, rate, ajuste et recommence : c’est comme ça que travaillent les ingénieurs !</p><div class="dmenu"><button class="btn" type="button" data-at="catapult">🎯 La catapulte</button><button class="btn alt" type="button" data-br="start">🌉 Le pont</button><button class="btn alt" type="button" data-cc="start">⛓️ Machine en chaîne</button></div>';
   }
   function atStart(){
     var cfg=atCfg();
@@ -2155,7 +2167,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     confetti();speak('Mission réussie ! '+(stars===3?'Trois étoiles !':stars+' étoile'+(stars>1?'s':'')+' !'),'fr-CA');
   }
   $('toAtelier').addEventListener('click',function(){atMenu();show('atelier');speak('Atelier d’ingénieur !','fr-CA')});
-  $('atBack').addEventListener('click',function(){if(atRaf&&window.cancelAnimationFrame)cancelAnimationFrame(atRaf);AT=null;renderHome();show('home')});
+  $('atBack').addEventListener('click',function(){atCancel();renderHome();show('home')});
   $('atBody').addEventListener('click',function(e){
     var b=e.target.closest?e.target.closest('button'):null,k=b&&b.getAttribute('data-at');
     if(!k)return;
@@ -2176,6 +2188,263 @@ button{font:inherit;color:inherit;cursor:pointer}
     if(e.target.id==='atA'){AT.a=+e.target.value;$('atAv').textContent=AT.a+'°';atDraw(null)}
   });
 
+
+  /* ---------- Atelier : outils communs, pont, machine en chaîne ---------- */
+  var BR=null,brRaf=0,BR_FAST=false,CC=null,CC_FAST=false,ccT=[];
+  function atCancel(){
+    if(window.cancelAnimationFrame){if(atRaf)cancelAnimationFrame(atRaf);if(brRaf)cancelAnimationFrame(brRaf)}
+    atRaf=0;brRaf=0;while(ccT.length)clearTimeout(ccT.pop());
+    AT=null;BR=null;CC=null;
+  }
+  function atEnd(kind,arr,again,title){
+    var p=P(),sum=0,i,stars,s='';
+    for(i=0;i<arr.length;i++)sum+=arr[i];
+    stars=Math.max(1,Math.min(3,Math.round(sum/arr.length)));
+    p.eng=p.eng||{missions:0,aces:0,best:0};
+    p.eng[kind]=(p.eng[kind]||0)+1;p.eng.best=Math.max(p.eng.best||0,stars);
+    var gd=ensureGarden(p),won=1+stars+(dlev()===2?1:0);gd.drops+=won;
+    var med=recordGame(stars===3);save();
+    for(i=0;i<3;i++)s+=i<stars?'⭐':'☆';
+    $('atBody').innerHTML='<div class="celeb"><div class="tr">🏆</div>'+title+'</div>'+
+      '<div class="dstatus" style="font-size:36px">'+s+'</div>'+
+      '<p class="small" style="text-align:center">+'+won+' goutte'+(won>1?'s':'')+' d’eau pour ton jardin 💧'+(med.length?'<br>Nouvelle médaille : '+med[0].e+' '+med[0].n:'')+'</p>'+
+      '<div class="row"><button class="btn" type="button" '+again+'>Rejouer</button><button class="pill" type="button" data-at="menu">Autre défi</button></div>';
+    confetti();speak('Bravo ! '+(stars===3?'Trois étoiles !':stars+' étoile'+(stars>1?'s':'')+' !'),'fr-CA');
+  }
+
+  /* --- Le pont --- */
+  var BR_LV=[{G:6,W:3},{G:8,W:4},{G:10,W:6},{G:12,W:8},{G:12,W:10}];
+  function brCap(G,p,t){return 6*t*t/(G/(p+1))}
+  function brCost(G,p,t){return t*G+p*3}
+  function brOpt(G,W,fixedT){
+    var p,t,best=1e9,c;
+    for(p=0;p<=3;p++)for(t=fixedT?3:1;t<=(fixedT?3:5);t++){
+      if(brCap(G,p,t)>=W){c=brCost(G,p,t);if(c<best)best=c}
+    }
+    return best;
+  }
+  function brFmt(n){return (Math.round(n*10)/10+'').replace('.',',')}
+  function brStart(){
+    BR={lv:0,p:1,t:3,tries:0,stars:[],busy:false,fixedT:+P().grade<=1};
+    brRender();
+    speak('Construis un pont assez solide pour le camion.','fr-CA');
+  }
+  function brRender(){
+    var L=BR_LV[BR.lv];
+    $('atBody').innerHTML='<div class="dstatus" id="brHead"></div>'+
+      '<canvas id="atCv" width="'+(AT_W*2)+'" height="'+(AT_H*2)+'" role="img" aria-label="Pont au-dessus de la rivière et camion"></canvas>'+
+      '<div class="brctl">🏗️ Piliers <button class="pill" type="button" data-br="p-" aria-label="Moins de piliers">−</button><b id="brP"></b><button class="pill" type="button" data-br="p+" aria-label="Plus de piliers">+</button></div>'+
+      (BR.fixedT?'':'<div class="brctl">🪵 Épaisseur <button class="pill" type="button" data-br="t-" aria-label="Poutre plus fine">−</button><b id="brT"></b><button class="pill" type="button" data-br="t+" aria-label="Poutre plus épaisse">+</button></div>')+
+      '<div class="small" id="brCost" style="text-align:center"></div>'+
+      '<div class="atctl"><button class="btn" id="brGo" type="button" data-br="go">🚚 Tester le pont</button></div>'+
+      '<div class="dstatus" id="atMsg" role="status"></div>'+
+      '<div class="row"><button class="pill" type="button" data-at="menu">Autre défi</button></div>';
+    $('atMsg').textContent='Le camion pèse '+L.W+' tonnes. Le pont va-t-il tenir ?';
+    brSync();
+  }
+  function brSync(){
+    if(!BR)return;
+    var L=BR_LV[BR.lv];
+    $('brHead').textContent='Pont '+(BR.lv+1)+' sur 5 · camion de '+L.W+' t';
+    $('brP').textContent=BR.p;
+    if($('brT'))$('brT').textContent=BR.t;
+    $('brCost').textContent=BR.fixedT?'':'Coût : '+brCost(L.G,BR.p,BR.t)+' 💰 (moins c’est cher, plus tu gagnes d’étoiles)';
+    brDraw(null);
+  }
+  function brDraw(o){
+    var cv=$('atCv');if(!cv||!cv.getContext||!BR)return;
+    var c=cv.getContext('2d');if(!c)return;
+    var L=BR_LV[BR.lv],p=BR.p,th=BR.t*3,sp=260/(p+1),i,x0,x1,xm,dr,gr;
+    c.setTransform(2,0,0,2,0,0);
+    gr=c.createLinearGradient(0,0,0,110);gr.addColorStop(0,'#a9dcff');gr.addColorStop(1,'#e6f5ff');
+    c.fillStyle=gr;c.fillRect(0,0,AT_W,AT_H);
+    c.fillStyle='#4aa8e8';c.fillRect(50,150,260,50);
+    c.fillStyle='rgba(255,255,255,.5)';for(i=0;i<6;i++)c.fillRect(60+i*45,160+(i%2)*10,25,3);
+    c.fillStyle='#8f9bb3';c.strokeStyle='#1b2a4e';c.lineWidth=2;
+    for(i=1;i<=p;i++){x0=50+sp*i;c.fillRect(x0-5,110+th,10,200-110-th);c.strokeRect(x0-5,110+th,10,200-110-th)}
+    c.fillStyle='#b9824a';c.fillRect(0,110,50,90);c.fillRect(310,110,50,90);
+    c.fillStyle='#5dbb55';c.fillRect(0,106,50,6);c.fillRect(310,106,50,6);
+    c.fillStyle='#c98a4b';c.strokeStyle='#1b2a4e';c.lineWidth=2;
+    for(i=0;i<=p;i++){
+      x0=50+sp*i;x1=x0+sp;xm=(x0+x1)/2;
+      if(o&&o.b>0&&i===0){
+        dr=o.b*38;
+        c.beginPath();c.moveTo(x0,110);c.lineTo(xm,110+dr);c.lineTo(xm,110+dr+th);c.lineTo(x0,110+th);c.closePath();c.fill();c.stroke();
+        c.beginPath();c.moveTo(x1,110);c.lineTo(xm+4,110+dr*.8);c.lineTo(xm+4,110+dr*.8+th);c.lineTo(x1,110+th);c.closePath();c.fill();c.stroke();
+      }else{c.fillRect(x0,110,sp,th);c.strokeRect(x0,110,sp,th)}
+    }
+    c.textAlign='center';c.fillStyle='#1b2a4e';c.font='bold 11px sans-serif';
+    var tx=o?o.x:22,ty=o?o.y:110;
+    c.font='28px sans-serif';c.fillText('🚚',tx,ty);
+    c.font='bold 11px sans-serif';c.fillText(L.W+' t',tx,ty-30);
+  }
+  function brFire(){
+    if(!BR||BR.busy)return;
+    var L=BR_LV[BR.lv],cap=brCap(L.G,BR.p,BR.t),ok=cap>=L.W,sp=260/(BR.p+1),fx=50+sp/2,ex=345,tgt=ok?ex:fx,t0=null,go=$('brGo');
+    BR.busy=true;BR.tries++;
+    if(go)go.disabled=true;
+    function end(){brResolve(ok,cap)}
+    if(BR_FAST||!window.requestAnimationFrame){brDraw(ok?{x:ex,y:110,b:0}:{x:fx,y:150,b:1});end();return}
+    function step(ts){
+      if(t0===null)t0=ts;
+      var t=(ts-t0)/1000,x=18+120*t,tf;
+      if(x<tgt){brDraw({x:x,y:110,b:0});brRaf=requestAnimationFrame(step);return}
+      if(ok){brDraw({x:ex,y:110,b:0});end();return}
+      tf=t-(tgt-18)/120;
+      brDraw({x:fx,y:110+tf*tf*160,b:Math.min(1,tf/.5)});
+      if(tf<.9)brRaf=requestAnimationFrame(step);else end();
+    }
+    brRaf=requestAnimationFrame(step);
+  }
+  function brResolve(ok,cap){
+    if(!BR)return;
+    var L=BR_LV[BR.lv],go=$('brGo'),m,st,r;
+    if(ok){
+      if(BR.fixedT)st=BR.tries<=2?3:BR.tries<=4?2:1;
+      else{r=brCost(L.G,BR.p,BR.t)/brOpt(L.G,L.W,false);st=r<=1.3?3:r<=1.8?2:1}
+      BR.stars.push(st);
+      $('atMsg').textContent='🎉 Le pont tient ! '+(BR.fixedT?'':(st===3?'Très bien pensé !':st===2?'Tu peux faire moins cher.':'Essaie de dépenser moins.'));
+      speak('Le pont tient ! Bravo !','fr-CA');confetti();
+      var nxt=function(){
+        if(!BR)return;
+        if(BR.lv>=4){atEnd('bridges',BR.stars,'data-br="start"','Pont terminé !<br>5 camions sont passés');return}
+        BR.lv++;BR.p=1;BR.t=3;BR.tries=0;BR.busy=false;brRender();
+        $('atMsg').textContent='Nouveau camion ! Il pèse '+BR_LV[BR.lv].W+' tonnes.';
+      };
+      if(BR_FAST)nxt();else ccT.push(setTimeout(nxt,1700));
+      return;
+    }
+    m='💥 Le pont a cassé !';
+    if(!BR.fixedT)m+=' Il tient '+brFmt(cap)+' t, le camion pèse '+L.W+' t.';
+    m+=BR.fixedT||BR.t>=5?' Ajoute un pilier.':(BR.p<3?' Ajoute un pilier ou prends une poutre plus épaisse.':' Prends une poutre plus épaisse.');
+    BR.busy=false;$('atMsg').textContent=m;speak('Le pont a cassé ! Ajoute un pilier.','fr-CA');
+    brDraw({x:50+130/(BR.p+1),y:150,b:1});
+    if(go)go.disabled=false;
+  }
+  function brClick(k){
+    if(k==='start'){brStart();return}
+    if(!BR||BR.busy)return;
+    if(k==='p-')BR.p=Math.max(0,BR.p-1);
+    else if(k==='p+')BR.p=Math.min(3,BR.p+1);
+    else if(k==='t-')BR.t=Math.max(1,BR.t-1);
+    else if(k==='t+')BR.t=Math.min(5,BR.t+1);
+    else if(k==='go'){brFire();return}
+    brSync();
+  }
+
+  /* --- Machine en chaîne --- */
+  var CC_T={push:'👉',roll:'⚪',fall:'⬇️'},CC_TN={push:'une poussée',roll:'un roulement',fall:'une chute'};
+  var CC_P={
+    dom:{e:'🧱',n:'Dominos',i:'push',o:'push'},
+    bal:{e:'⚽',n:'Balle',i:'push',o:'roll'},
+    tob:{e:'🛝',n:'Toboggan',i:'roll',o:'fall'},
+    bas:{e:'⚖️',n:'Balançoire',i:'fall',o:'push'},
+    liv:{e:'📕',n:'Livre',i:'push',o:'fall'},
+    tun:{e:'🚇',n:'Tunnel',i:'roll',o:'roll'}
+  };
+  var CC_LV=[
+    {s:'push',g:'fall',n:2,pool:['dom','bal','tob']},
+    {s:'push',g:'push',n:3,pool:['dom','bal','tob','bas']},
+    {s:'push',g:'fall',n:3,pool:['dom','bal','tob','liv','tun']},
+    {s:'push',g:'push',n:4,pool:['bal','tun','tob','bas','dom','liv']},
+    {s:'push',g:'push',n:5,pool:['dom','bal','tun','tob','bas','liv']}
+  ];
+  function ccCheck(lv,ids){
+    var cur=lv.s,i,pc;
+    for(i=0;i<ids.length;i++){pc=CC_P[ids[i]];if(pc.i!==cur)return {bad:i,cur:cur};cur=pc.o}
+    return cur===lv.g?{bad:-1}:{bad:ids.length,cur:cur};
+  }
+  function ccSolve(lv){
+    var res=null;
+    (function rec(cur,used,path){
+      if(res)return;
+      if(path.length===lv.n){if(cur===lv.g)res=path.slice();return}
+      lv.pool.forEach(function(id){
+        if(used[id]||CC_P[id].i!==cur)return;
+        used[id]=1;path.push(id);rec(CC_P[id].o,used,path);path.pop();used[id]=0;
+      });
+    })(lv.s,{},[]);
+    return res;
+  }
+  function ccStart(){
+    var N=+P().grade<=1?3:5;
+    CC={lv:0,N:N,slots:[],runs:0,stars:[],busy:false};
+    CC.slots=[];
+    ccRender();
+    speak('Assemble les pièces pour que la machine sonne la cloche.','fr-CA');
+  }
+  function ccLv(){return CC_LV[CC.lv]}
+  function ccPieceHtml(id,cls,att){
+    var pc=CC_P[id];
+    return '<button class="ccb '+cls+'" type="button" '+att+'><span class="em">'+pc.e+'</span>'+pc.n+'<span class="io">'+CC_T[pc.i]+'➜'+CC_T[pc.o]+'</span></button>';
+  }
+  function ccRender(st){
+    var L=ccLv(),i,h='',used={};
+    for(i=0;i<CC.slots.length;i++)used[CC.slots[i]]=1;
+    h+='<div class="dstatus">Machine '+(CC.lv+1)+' sur '+CC.N+'</div>';
+    h+='<p class="small" style="text-align:center">Chaque pièce attend quelque chose à gauche et donne quelque chose à droite. Les symboles doivent se suivre ! 👉 poussée · ⚪ roulement · ⬇️ chute</p>';
+    h+='<div class="ccrow"><button class="ccb fix" type="button" disabled><span class="em">👆</span>Départ<span class="io">➜'+CC_T[L.s]+'</span></button>';
+    for(i=0;i<L.n;i++){
+      var cls=(st&&st.on===i?'on ':'')+(st&&st.okTo>i?'ok ':'')+(st&&st.bad===i?'bad ':'');
+      if(CC.slots[i])h+=ccPieceHtml(CC.slots[i],cls,'data-cc="rm" data-i="'+i+'" aria-label="Retirer"');
+      else h+='<button class="ccb empty '+cls+'" type="button" disabled>?</button>';
+    }
+    h+='<button class="ccb fix '+(st&&st.bad===L.n?'bad':st&&st.win?'ok':'')+'" type="button" disabled><span class="em">🔔</span>Cloche<span class="io">'+CC_T[L.g]+'➜</span></button></div>';
+    h+='<div class="small" style="text-align:center">Pièces disponibles :</div><div class="ccrow">';
+    for(i=0;i<L.pool.length;i++)if(!used[L.pool[i]])h+=ccPieceHtml(L.pool[i],'','data-cc="add" data-id="'+L.pool[i]+'"');
+    h+='</div><div class="atctl"><button class="btn" type="button" data-cc="go">▶️ Déclencher</button></div>'+
+       '<div class="dstatus" id="atMsg" role="status"></div>'+
+       '<div class="row"><button class="pill" type="button" data-cc="clear">↺ Tout vider</button><button class="pill" type="button" data-at="menu">Autre défi</button></div>';
+    $('atBody').innerHTML=h;
+  }
+  function ccMsg(t){var m=$('atMsg');if(m)m.textContent=t}
+  function ccClick(k,b){
+    if(k==='start'){ccStart();return}
+    if(!CC||CC.busy)return;
+    var L=ccLv();
+    if(k==='add'){if(CC.slots.length<L.n){CC.slots.push(b.getAttribute('data-id'));ccRender()}}
+    else if(k==='rm'){CC.slots.splice(+b.getAttribute('data-i'),1);ccRender()}
+    else if(k==='clear'){CC.slots=[];ccRender()}
+    else if(k==='go')ccRun();
+  }
+  function ccRun(){
+    var L=ccLv(),r,i,msg,say;
+    if(CC.slots.length<L.n){ccMsg('Remplis toutes les cases d’abord.');speak('Remplis toutes les cases d’abord.','fr-CA');return}
+    CC.runs++;CC.busy=true;
+    r=ccCheck(L,CC.slots);
+    var upto=r.bad<0?L.n:r.bad;
+    function show(n){
+      if(!CC)return;
+      if(n<upto){ccRender({on:n,okTo:n});ccT.push(setTimeout(function(){show(n+1)},CC_FAST?0:650));return}
+      if(r.bad<0){win();return}
+      ccRender({bad:r.bad,okTo:r.bad});
+      if(r.bad<L.n){
+        var pc=CC_P[CC.slots[r.bad]];
+        msg='Ça ne s’enchaîne pas ici : avant, on a '+CC_TN[r.cur]+' '+CC_T[r.cur]+', mais '+pc.n+' attend '+CC_TN[pc.i]+' '+CC_T[pc.i]+'.';
+      }else msg='La cloche attend '+CC_TN[L.g]+' '+CC_T[L.g]+', mais la machine donne '+CC_TN[r.cur]+' '+CC_T[r.cur]+'.';
+      ccMsg(msg);speak('Ça ne s’enchaîne pas. Regarde les symboles.','fr-CA');
+      CC.busy=false;
+    }
+    function win(){
+      var st=CC.runs<=1?3:CC.runs<=3?2:1;
+      CC.stars.push(st);
+      ccRender({okTo:L.n,win:true});
+      ccMsg('🔔 Ding ding ! La machine marche !');speak('Ding ding ! La machine marche !','fr-CA');confetti();
+      var nxt=function(){
+        if(!CC)return;
+        if(CC.lv>=CC.N-1){atEnd('chains',CC.stars,'data-cc="start"','Machine terminée !<br>'+CC.N+' machines en chaîne');return}
+        CC.lv++;CC.slots=[];CC.runs=0;CC.busy=false;ccRender();
+      };
+      if(CC_FAST)nxt();else ccT.push(setTimeout(nxt,1700));
+    }
+    show(0);
+  }
+  $('atBody').addEventListener('click',function(e){
+    var b=e.target.closest?e.target.closest('button'):null,k;
+    if(!b)return;
+    k=b.getAttribute('data-br');if(k){brClick(k);return}
+    k=b.getAttribute('data-cc');if(k)ccClick(k,b);
+  });
   function show(id){
     $('who').hidden=id!=='who';
     $('parentSec').hidden=id!=='parentSec';
@@ -2758,7 +3027,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     if(b.id==='pinclear'){delete store.pin;save();renderParent()}
   });
 
-  window.__test={at:{state:function(){return AT},landing:atLanding,fast:function(v){AT_FAST=v},hint:function(){return atHintForce()}},pickVoice:pickVoice,scoreVoice:scoreVoice,setVoices:function(v){VOICES=v},setD:function(v){forceD=v},normUser:normUser,uniqueUser:uniqueUser,ensureUsers:ensureUsers,dlev:dlev,getCur:function(){return cur},makeQ:makeQ,tttAI:tttAI,fiveAI:fiveAI,chessAI:chessAI,sanitize:sanitizeBackup,CH:CH,duoStart:duoStart,duoPlay:duoPlay,getDuo:function(){return duo},build:build,CAT:CAT,keysFor:keysFor,plain:plain,GARDEN:GARDEN,MEDALS:MEDALS,recordGame:recordGame,P:P};
+  window.__test={br:{state:function(){return BR},cap:brCap,cost:brCost,opt:brOpt,lv:BR_LV,fast:function(v){BR_FAST=v}},cc:{state:function(){return CC},lv:CC_LV,solve:ccSolve,check:ccCheck,pcs:CC_P,fast:function(v){CC_FAST=v}},at:{state:function(){return AT},landing:atLanding,fast:function(v){AT_FAST=v},hint:function(){return atHintForce()}},pickVoice:pickVoice,scoreVoice:scoreVoice,setVoices:function(v){VOICES=v},setD:function(v){forceD=v},normUser:normUser,uniqueUser:uniqueUser,ensureUsers:ensureUsers,dlev:dlev,getCur:function(){return cur},makeQ:makeQ,tttAI:tttAI,fiveAI:fiveAI,chessAI:chessAI,sanitize:sanitizeBackup,CH:CH,duoStart:duoStart,duoPlay:duoPlay,getDuo:function(){return duo},build:build,CAT:CAT,keysFor:keysFor,plain:plain,GARDEN:GARDEN,MEDALS:MEDALS,recordGame:recordGame,P:P};
 
   if(!store.profiles.length){renderWho();openAdd();show('who')}
   else{renderWho();show('who')}
