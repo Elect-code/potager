@@ -193,6 +193,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 .newmedal{background:#fff1c9;border:3px solid var(--ink);border-radius:16px;padding:10px 14px;margin:10px 0;font-weight:800}
 .dmenu{display:grid;gap:14px;margin:18px 0}
 .dstatus{font-family:var(--display);font-weight:800;font-size:22px;text-align:center;margin:10px 0}
+.celeb{background:#fff3c4;border:3px solid var(--ink);border-radius:22px;box-shadow:0 5px 0 var(--ink);padding:12px 14px;text-align:center;font-family:var(--display);font-weight:900;font-size:24px;margin:10px 0;animation:celepop .6s ease-out}
+.celeb .tr{font-size:56px;line-height:1.1}
+.celeb.sad{background:#eaf3ff;font-size:20px}
+.cfl{position:fixed;top:-40px;font-size:28px;pointer-events:none;z-index:50;animation:celefall 3.2s linear forwards}
+@keyframes celepop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes celefall{to{transform:translateY(110vh) rotate(360deg);opacity:.9}}
+@media (prefers-reduced-motion:reduce){.celeb{animation:none}.cfl{display:none}}
 .board{display:grid;gap:4px;width:100%;max-width:520px;margin:12px auto;touch-action:manipulation}
 .cell{aspect-ratio:1;border:3px solid var(--ink);border-radius:12px;background:var(--card);font-family:var(--display);font-weight:900;font-size:clamp(28px,12vw,64px);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;color:var(--ink);position:relative}
 .cell.x{color:var(--ink)}.cell.o{color:#ff6a5c}
@@ -1122,15 +1129,42 @@ button{font:inherit;color:inherit;cursor:pointer}
     if(!duo||!duo.ai||duo.over)return false;
     return duo.g==='chess'?duo.s.turn==='b':duo.t===2;
   }
+  function duoOutcome(){
+    if(!duo||!duo.over)return null;
+    var r;
+    if(duo.g==='chess'){
+      if(duo.res==='d')return {k:'draw',t:'Partie nulle : bien joué tous les deux !'};
+      r=duo.res;
+      if(duo.ai)return r==='w'?{k:'win',t:'Échec et mat ! Bravo, tu as gagné !'}:{k:'lose',t:'Bien essayé ! Rejoue pour prendre ta revanche.'};
+      return {k:'win',t:'Échec et mat ! Bravo, les '+(r==='w'?'blancs':'noirs')+' gagnent !'};
+    }
+    if(duo.over===3)return {k:'draw',t:'Égalité : bien joué tous les deux !'};
+    if(duo.ai)return duo.over===1?{k:'win',t:'Bravo, tu as gagné !'}:{k:'lose',t:'Bien essayé ! Rejoue pour prendre ta revanche.'};
+    return {k:'win',t:'Bravo, le joueur '+duo.over+' gagne !'};
+  }
+  function confetti(){
+    try{
+      if(!document.body||!document.body.appendChild)return;
+      var E=['🎉','⭐','🌸','🍓','✨','🌻','🎈'],i,d,box=document.createElement('div');
+      for(i=0;i<28;i++){
+        d=document.createElement('span');d.className='cfl';d.textContent=E[i%E.length];
+        d.style.left=Math.round(Math.random()*95)+'%';d.style.animationDelay=(Math.random()*1.2).toFixed(2)+'s';
+        d.style.fontSize=(20+Math.round(Math.random()*18))+'px';
+        box.appendChild(d);
+      }
+      document.body.appendChild(box);
+      setTimeout(function(){try{document.body.removeChild(box)}catch(e){}},5000);
+    }catch(e){}
+  }
   function duoRender(){
-    var g=duo.g,h='',i,st='',cls,cell;
+    var g=duo.g,h='',i,st='',cls,cell,oc=duoOutcome();
     if(g==='ttt'||g==='five'){
       var n=g==='ttt'?3:FIVE;
       var mark=g==='ttt'?' ('+(duo.t===1?'X':'O')+')':duo.t===1?' (rouge)':' (bleu)';
       if(duo.over===1||duo.over===2)st=duo.ai?(duo.over===1?'Tu gagnes ! Bravo !':'L’ordinateur gagne. Essaie encore !'):'Joueur '+duo.over+' gagne !';
       else if(duo.over===3)st='Égalité !';
       else st=duo.ai?(duo.t===1?'À toi de jouer'+mark:'L’ordinateur réfléchit…'):'Au tour du joueur '+duo.t+mark;
-      h+='<div class="dstatus" role="status">'+st+'</div><div class="board'+(g==='five'?' gomo':'')+'" style="grid-template-columns:repeat('+n+',1fr)">';
+      h+=(oc?'<div class="celeb'+(oc.k==='win'?'':' sad')+'" role="status">'+(oc.k==='win'?'<div class="tr">🏆</div>':oc.k==='draw'?'<div class="tr">🤝</div>':'<div class="tr">💪</div>')+oc.t+'</div>':'')+'<div class="dstatus" role="status">'+st+'</div><div class="board'+(g==='five'?' gomo':'')+'" style="grid-template-columns:repeat('+n+',1fr)">';
       for(i=0;i<n*n;i++){
         cls='cell'+(g==='ttt'&&duo.b[i]?(duo.b[i]===1?' x':' o'):'')+(duo.win.indexOf(i)>=0?' win':'');
         cell=g==='ttt'?(duo.b[i]===1?'X':duo.b[i]===2?'O':''):(duo.b[i]?'<span class="stone s'+duo.b[i]+'"></span>':'');
@@ -1141,7 +1175,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       var s=duo.s,k,sq,pc,c2,tg;
       var chk=CH.inCheck(s)?CH.kingSq(s.b,s.turn):-1;
       st=duo.over?duo.msg:duo.ai?(s.turn==='w'?'À toi de jouer'+(chk>=0?' — échec !':''):'L’ordinateur réfléchit…'):'Au tour des '+(s.turn==='w'?'blancs':'noirs')+(chk>=0?' — échec !':'');
-      h+='<div class="dstatus" role="status">'+st+'</div><div class="board chess" style="grid-template-columns:repeat(8,1fr)">';
+      h+=(oc?'<div class="celeb'+(oc.k==='win'?'':' sad')+'" role="status">'+(oc.k==='win'?'<div class="tr">🏆</div>':oc.k==='draw'?'<div class="tr">🤝</div>':'<div class="tr">💪</div>')+oc.t+'</div>':'')+'<div class="dstatus" role="status">'+st+'</div><div class="board chess" style="grid-template-columns:repeat(8,1fr)">';
       for(k=0;k<64;k++){
         sq=duo.flip?63-k:k;pc=s.b[sq];
         tg=duo.targets.indexOf(sq)>=0;
@@ -1152,6 +1186,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     }
     h+='<div class="row"><button class="pill" type="button" data-d="new">Nouvelle partie</button>'+(g==='chess'&&!duo.ai?'<button class="pill" type="button" data-d="flip">Retourner le plateau</button>':'')+'<button class="pill" type="button" data-d="menu">Autre jeu</button></div>';
     $('duoBody').innerHTML=h;
+    if(oc&&!duo.cele){duo.cele=1;if(oc.k==='win')confetti();speak(oc.t.replace('Échec et mat ! ',''),'fr-CA')}
     if(aiTurn()){clearTimeout(aiTimer);aiTimer=setTimeout(aiMove,500)}
   }
 
@@ -1269,9 +1304,9 @@ button{font:inherit;color:inherit;cursor:pointer}
   function chessAfterMove(){
     var s=duo.s;
     if(!CH.legal(s,false).length){
-      duo.over=1;
+      duo.over=1;duo.res='d';
       if(CH.inCheck(s)){
-        var winW=s.turn==='b';
+        var winW=s.turn==='b';duo.res=winW?'w':'b';
         duo.msg=duo.ai?(winW?'Échec et mat ! Tu gagnes !':'Échec et mat ! L’ordinateur gagne.'):'Échec et mat ! Les '+(winW?'blancs':'noirs')+' gagnent.';
       }else duo.msg='Pat : partie nulle.';
     }
