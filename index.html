@@ -204,6 +204,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .atlog{max-width:560px;margin:6px auto;font-size:16px;text-align:left}
 .atlog div{padding:3px 0;border-bottom:1px dashed rgba(27,42,78,.25)}
 .btn:disabled{opacity:.5}
+.grq{font-family:var(--display);font-weight:800;font-size:20px;text-align:center;max-width:560px;margin:8px auto;line-height:1.25}
+.btn.gok,.btn.gok:disabled{background:#bff0d6;opacity:1}
+.btn.gbad,.btn.gbad:disabled{background:#ffc4bd;opacity:1}
 .ccrow{display:flex;flex-wrap:nowrap;justify-content:center;gap:4px;margin:8px auto;max-width:560px}
 .ccrow.wrap{flex-wrap:wrap;gap:8px}
 .ccb{font-family:var(--display);font-weight:800;font-size:11px;flex:1 1 0;min-width:0;min-height:84px;padding:4px 2px;border:3px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);cursor:pointer;line-height:1.1;transition:transform .15s,background .2s,opacity .2s;overflow:hidden;-webkit-tap-highlight-color:transparent}
@@ -970,6 +973,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     {id:'eng5',e:'🛠️',n:'Grand ingénieur',d:'Réussir 5 missions de catapulte',ok:function(p){return !!(p.eng&&p.eng.missions>=5)}},
     {id:'engbr',e:'🌉',n:'Bâtisseur de ponts',d:'Réussir une mission du pont',ok:function(p){return !!(p.eng&&p.eng.bridges>=1)}},
     {id:'engcc',e:'⛓️',n:'Maître des machines',d:'Réussir une machine en chaîne',ok:function(p){return !!(p.eng&&p.eng.chains>=1)}},
+    {id:'enggr',e:'⚙️',n:'As des engrenages',d:'Réussir une mission d’engrenages',ok:function(p){return !!(p.eng&&p.eng.gears>=1)}},
     {id:'ace',e:'🎯',n:'Tir parfait',d:'Toucher une cible du premier coup',ok:function(p){return !!(p.eng&&p.eng.aces>=1)}},
     {id:'all',e:'🧠',n:'Touche-à-tout',d:'Jouer en maths, français, anglais et logique',ok:function(p){return subjectsPlayed(p)>=4}}
   ];
@@ -2043,7 +2047,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   }
   function atMenu(){
     atCancel();
-    $('atBody').innerHTML='<p class="small" style="text-align:center">Teste, rate, ajuste et recommence : c’est comme ça que travaillent les ingénieurs !</p><div class="dmenu"><button class="btn" type="button" data-at="catapult">🎯 La catapulte</button><button class="btn alt" type="button" data-br="start">🌉 Le pont</button><button class="btn alt" type="button" data-cc="start">⛓️ Machine en chaîne</button></div>';
+    $('atBody').innerHTML='<p class="small" style="text-align:center">Teste, rate, ajuste et recommence : c’est comme ça que travaillent les ingénieurs !</p><div class="dmenu"><button class="btn" type="button" data-at="catapult">🎯 La catapulte</button><button class="btn alt" type="button" data-br="start">🌉 Le pont</button><button class="btn alt" type="button" data-gr="start">⚙️ Les engrenages</button><button class="btn alt" type="button" data-cc="start">⛓️ Machine en chaîne</button></div>';
   }
   function atStart(){
     var cfg=atCfg();
@@ -2198,8 +2202,9 @@ button{font:inherit;color:inherit;cursor:pointer}
   var BR=null,brRaf=0,BR_FAST=false,CC=null,CC_FAST=false,ccT=[];
   function atCancel(){
     if(window.cancelAnimationFrame){if(atRaf)cancelAnimationFrame(atRaf);if(brRaf)cancelAnimationFrame(brRaf)}
+    if(grRaf&&window.cancelAnimationFrame)cancelAnimationFrame(grRaf);grRaf=0;
     atRaf=0;brRaf=0;while(ccT.length)clearTimeout(ccT.pop());
-    AT=null;BR=null;CC=null;
+    AT=null;BR=null;CC=null;GR=null;
   }
   function atEnd(kind,arr,again,title){
     var p=P(),sum=0,i,stars,s='';
@@ -2475,11 +2480,139 @@ button{font:inherit;color:inherit;cursor:pointer}
     }
     show(0);
   }
+
+  /* --- Les engrenages --- */
+  var GR=null,grRaf=0,GR_FAST=false,GR_COL=['#ffc43d','#22b573','#ff6a5c','#6aa9ff','#c58cf2'];
+  function grPick(a){return a[Math.floor(Math.random()*a.length)]}
+  function grMake(i){
+    var g=+P().grade,seq=g<=1?['sens','vite','sens','vite','sens']:g<=3?['sens','vite','tours','sens','tours']:['sens','tours','inv','sens','idler'];
+    var t=seq[i],z={type:t,N:[],dir:Math.random()<.5?1:-1,num:g>=2,cnt:false},n,k,c,a,b;
+    if(t==='sens'){
+      n=g<=1?2+Math.min(2,Math.floor((i+1)/2)):3+Math.floor(Math.random()*3);
+      for(k=0;k<n;k++)z.N.push(grPick([8,12,16]));
+      z.num=false;z.star=true;
+      z.q='La première roue tourne '+(z.dir>0?'comme l’horloge ↻':'à l’envers ↺')+'. Dans quel sens tourne la roue avec l’étoile ?';
+      z.say='La première roue tourne '+(z.dir>0?'comme une horloge':'à l’envers')+'. Dans quel sens tourne la roue avec l’étoile ?';
+      z.ch=[{v:1,l:'↻ Comme l’horloge'},{v:-1,l:'↺ À l’envers'}];
+      z.ans=z.dir*(n%2?1:-1);
+      z.exp='Deux roues qui se touchent tournent toujours en sens contraire. Avec '+n+' roues, ça change '+(n-1)+' fois.';
+    }else if(t==='vite'){
+      c=grPick(g>=2?[[24,8],[8,24],[16,8],[12,24],[12,12]]:[[24,8],[8,24],[16,8],[8,16]]);
+      z.N=c.slice();z.num=false;
+      z.q='Quelle roue tourne le plus vite ?';z.say=z.q;
+      z.ch=[{v:'s',l:'La petite'},{v:'b',l:'La grande'}];
+      if(g>=2)z.ch.push({v:'e',l:'Pareil'});
+      z.ans=c[0]===c[1]?'e':'s';
+      z.exp=c[0]===c[1]?'Les deux roues ont le même nombre de dents : elles tournent à la même vitesse.':'La petite roue a moins de dents : elle doit tourner plus vite pour suivre la grande.';
+    }else if(t==='tours'){
+      c=grPick(g>=4?[[16,8],[24,8],[24,12],[32,8]]:[[16,8],[24,8],[24,12],[12,12]]);
+      a=c[0];b=c[1];z.N=[a,b];z.cnt=true;z.turns=1;
+      z.q='La première roue ('+a+' dents) fait 1 tour. Combien de tours fait la deuxième ('+b+' dents) ?';z.say=z.q;
+      z.ch=[{v:1,l:'1'},{v:2,l:'2'},{v:3,l:'3'},{v:4,l:'4'}];z.ans=a/b;
+      z.exp=a+' dents ÷ '+b+' dents = '+(a/b)+' tour'+(a/b>1?'s':'')+'.';
+    }else if(t==='inv'){
+      c=grPick([[8,16],[8,24],[12,24],[8,32]]);
+      a=c[0];b=c[1];z.N=[a,b];z.cnt=true;z.turns=b/a;
+      z.q='La petite roue ('+a+' dents) entraîne la grande ('+b+' dents). Combien de tours doit faire la petite pour que la grande fasse 1 tour ?';z.say=z.q;
+      z.ch=[{v:1,l:'1'},{v:2,l:'2'},{v:3,l:'3'},{v:4,l:'4'}];z.ans=b/a;
+      z.exp=b+' dents ÷ '+a+' dents = '+(b/a)+' tours de la petite pour 1 tour de la grande.';
+    }else{
+      c=grPick([[16,12,8],[24,16,8],[24,8,12],[24,12,8]]);
+      z.N=c.slice();z.cnt=true;z.turns=1;
+      z.q='La première roue ('+c[0]+' dents) fait 1 tour. Combien de tours fait la dernière ('+c[2]+' dents) ?';z.say=z.q;
+      z.ch=[{v:1,l:'1'},{v:2,l:'2'},{v:3,l:'3'},{v:4,l:'4'}];z.ans=c[0]/c[2];
+      z.exp='La roue du milieu ne change rien : on compare la première et la dernière. '+c[0]+' ÷ '+c[2]+' = '+(c[0]/c[2])+'.';
+    }
+    return z;
+  }
+  function grStart(){GR={i:0,ok:[],z:null,busy:false};grRender();}
+  function grRender(){
+    var z=GR.z=grMake(GR.i),h,i;
+    GR.busy=false;
+    h='<div class="dstatus">Engrenage '+(GR.i+1)+' sur 5</div>'+
+      '<canvas id="atCv" width="'+(AT_W*2)+'" height="'+(AT_H*2)+'" role="img" aria-label="Roues dentées"></canvas>'+
+      '<div class="small" id="grCnt" style="text-align:center;min-height:1.3em"></div>'+
+      '<p class="grq">'+z.q+'</p><div class="row" id="grCh">';
+    for(i=0;i<z.ch.length;i++)h+='<button class="btn alt" type="button" data-gr="ans" data-i="'+i+'">'+z.ch[i].l+'</button>';
+    h+='</div><div class="dstatus" id="atMsg" role="status"></div>'+
+       '<div class="row"><button class="btn" id="grNext" type="button" data-gr="next" hidden>Suivant ➜</button><button class="pill" type="button" data-at="menu">Autre défi</button></div>';
+    $('atBody').innerHTML=h;
+    grDraw(0);speak(z.say,'fr-CA');
+  }
+  function grDraw(th0){
+    var cv=$('atCv');if(!cv||!cv.getContext||!GR)return;
+    var c=cv.getContext('2d');if(!c)return;
+    var z=GR.z,N=z.N,sum=0,i,j,m,x,th=th0,r,ro,ri,hh,p,a,cy=105,last;
+    for(i=0;i<N.length;i++)sum+=N[i];
+    m=Math.min(2.4,165/sum);hh=Math.min(4,m*1.7);x=(AT_W-2*m*sum)/2;
+    c.setTransform(2,0,0,2,0,0);c.fillStyle='#eef6ff';c.fillRect(0,0,AT_W,AT_H);
+    for(i=0;i<N.length;i++){
+      r=m*N[i];ro=r+hh;ri=r-hh;p=2*Math.PI/N[i];x+=r;
+      if(i>0)th=Math.PI+Math.PI/N[i]-th*N[i-1]/N[i];
+      c.beginPath();
+      for(j=0;j<N[i];j++){
+        a=th+j*p;
+        c.lineTo(x+ri*Math.cos(a-.27*p),cy+ri*Math.sin(a-.27*p));
+        c.lineTo(x+ro*Math.cos(a-.15*p),cy+ro*Math.sin(a-.15*p));
+        c.lineTo(x+ro*Math.cos(a+.15*p),cy+ro*Math.sin(a+.15*p));
+        c.lineTo(x+ri*Math.cos(a+.27*p),cy+ri*Math.sin(a+.27*p));
+      }
+      c.closePath();c.fillStyle=GR_COL[i%5];c.strokeStyle='#1b2a4e';c.lineWidth=1.5;c.fill();c.stroke();
+      c.beginPath();c.arc(x,cy,Math.max(4,r*.3),0,7);c.fillStyle='#fff';c.fill();c.stroke();
+      c.beginPath();c.arc(x+r*.68*Math.cos(th),cy+r*.68*Math.sin(th),Math.max(2.5,r*.1),0,7);c.fillStyle='#1b2a4e';c.fill();
+      if(z.num){c.fillStyle='#1b2a4e';c.font='bold '+(r>18?11:9)+'px sans-serif';c.textAlign='center';c.fillText(N[i],x,cy+(r>18?4:3))}
+      if(i===0){
+        var a0=z.dir>0?-2.9:-1.5,a1=z.dir>0?-1.5:-2.9,R=ro+6,ex=x+R*Math.cos(a1),ey=cy+R*Math.sin(a1),tx=-Math.sin(a1)*z.dir,ty=Math.cos(a1)*z.dir;
+        c.beginPath();c.arc(x,cy,R,a0,a1,z.dir<0);c.strokeStyle='#1b2a4e';c.lineWidth=2.5;c.stroke();
+        c.beginPath();c.moveTo(ex+tx*7,ey+ty*7);c.lineTo(ex-ty*4.5,ey+tx*4.5);c.lineTo(ex+ty*4.5,ey-tx*4.5);c.closePath();c.fillStyle='#1b2a4e';c.fill();
+      }
+      if(z.star&&i===N.length-1){c.font='16px sans-serif';c.textAlign='center';c.fillText('⭐',x,cy-ro-8)}
+      x+=r;
+    }
+    if(z.cnt){
+      last=Math.abs(th0)/(2*Math.PI);
+      $('grCnt').textContent='Tours — première roue : '+brFmt(Math.floor(last*10+.001)/10)+' · dernière roue : '+brFmt(Math.floor(last*N[0]/N[N.length-1]*10+.001)/10);
+    }
+  }
+  function grClick(k,b){
+    if(k==='start'){grStart();return}
+    if(!GR)return;
+    if(k==='next'){
+      if(GR.i>=4){var n=0,i;for(i=0;i<5;i++)if(GR.ok[i])n++;atEnd('gears',GR.ok,'data-gr="start"','Engrenages terminés !<br>'+n+' bonne'+(n>1?'s':'')+' réponse'+(n>1?'s':'')+' sur 5');return}
+      GR.i++;grRender();return;
+    }
+    if(k!=='ans'||GR.busy)return;
+    var z=GR.z,ci=+b.getAttribute('data-i'),good=z.ch[ci].v===z.ans,bs=$('grCh').children,j,t0=null;
+    GR.busy=true;
+    for(j=0;j<bs.length;j++)bs[j].disabled=true;
+    var mx=Math.max.apply(null,z.N),total=2*Math.PI*(z.cnt?z.turns:1.5*mx/z.N[0]),dur=z.cnt?2600+900*z.turns:3200;
+    function end(){
+      if(!GR)return;
+      grDraw(z.dir*total);
+      for(j=0;j<bs.length;j++)if(z.ch[j].v===z.ans)bs[j].className='btn alt gok';
+      if(!good)b.className='btn alt gbad';
+      GR.ok[GR.i]=good?3:0;
+      $('atMsg').textContent=(good?'✅ Bravo ! ':'❌ Pas tout à fait. ')+z.exp;
+      speak((good?'Bravo ! ':'Pas tout à fait. ')+z.exp.replace(/÷/g,'divisé par'),'fr-CA');
+      $('grNext').hidden=false;
+    }
+    $('atMsg').textContent='Regarde bien…';
+    if(GR_FAST||!window.requestAnimationFrame){end();return}
+    function step(ts){
+      if(!GR)return;
+      if(t0===null)t0=ts;
+      var f=Math.min(1,(ts-t0)/dur);
+      grDraw(z.dir*total*f);
+      if(f<1)grRaf=requestAnimationFrame(step);else end();
+    }
+    grRaf=requestAnimationFrame(step);
+  }
   $('atBody').addEventListener('click',function(e){
     var b=e.target.closest?e.target.closest('button'):null,k;
     if(!b)return;
     k=b.getAttribute('data-br');if(k){brClick(k);return}
-    k=b.getAttribute('data-cc');if(k)ccClick(k,b);
+    k=b.getAttribute('data-cc');if(k){ccClick(k,b);return}
+    k=b.getAttribute('data-gr');if(k)grClick(k,b);
   });
   function show(id){
     $('who').hidden=id!=='who';
@@ -2493,7 +2626,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     window.scrollTo(0,0);
   }
 
-  var VERSION='1.4',VERSION_DATE='2026-12-05';
+  var VERSION='1.5',VERSION_DATE='2026-12-05';
   (function(){var v=document.getElementById('verTag');if(v)v.textContent='Version '+VERSION+' · '+VERSION_DATE})();
   function renderHome(){
     var g=P().grade;
@@ -3065,7 +3198,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     if(b.id==='pinclear'){delete store.pin;save();renderParent()}
   });
 
-  window.__test={version:function(){return VERSION},br:{state:function(){return BR},cap:brCap,cost:brCost,opt:brOpt,lv:BR_LV,budget:brBudget,levels:function(){return brL()},fast:function(v){BR_FAST=v}},cc:{state:function(){return CC},lv:CC_LV,solve:ccSolve,check:ccCheck,pcs:CC_P,fast:function(v){CC_FAST=v}},at:{state:function(){return AT},landing:atLanding,fast:function(v){AT_FAST=v},hint:function(){return atHintForce()}},pickVoice:pickVoice,scoreVoice:scoreVoice,setVoices:function(v){VOICES=v},setD:function(v){forceD=v},normUser:normUser,uniqueUser:uniqueUser,ensureUsers:ensureUsers,dlev:dlev,getCur:function(){return cur},makeQ:makeQ,tttAI:tttAI,fiveAI:fiveAI,chessAI:chessAI,sanitize:sanitizeBackup,CH:CH,duoStart:duoStart,duoPlay:duoPlay,getDuo:function(){return duo},build:build,CAT:CAT,keysFor:keysFor,plain:plain,GARDEN:GARDEN,MEDALS:MEDALS,recordGame:recordGame,P:P};
+  window.__test={gr:{state:function(){return GR},make:grMake,fast:function(v){GR_FAST=v}},version:function(){return VERSION},br:{state:function(){return BR},cap:brCap,cost:brCost,opt:brOpt,lv:BR_LV,budget:brBudget,levels:function(){return brL()},fast:function(v){BR_FAST=v}},cc:{state:function(){return CC},lv:CC_LV,solve:ccSolve,check:ccCheck,pcs:CC_P,fast:function(v){CC_FAST=v}},at:{state:function(){return AT},landing:atLanding,fast:function(v){AT_FAST=v},hint:function(){return atHintForce()}},pickVoice:pickVoice,scoreVoice:scoreVoice,setVoices:function(v){VOICES=v},setD:function(v){forceD=v},normUser:normUser,uniqueUser:uniqueUser,ensureUsers:ensureUsers,dlev:dlev,getCur:function(){return cur},makeQ:makeQ,tttAI:tttAI,fiveAI:fiveAI,chessAI:chessAI,sanitize:sanitizeBackup,CH:CH,duoStart:duoStart,duoPlay:duoPlay,getDuo:function(){return duo},build:build,CAT:CAT,keysFor:keysFor,plain:plain,GARDEN:GARDEN,MEDALS:MEDALS,recordGame:recordGame,P:P};
 
   if(!store.profiles.length){renderWho();openAdd();show('who')}
   else{renderWho();show('who')}
