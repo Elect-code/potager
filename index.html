@@ -32,6 +32,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px;flex-wrap:wrap}
 .brand{font-family:var(--display);font-weight:800;font-size:clamp(34px,8vw,56px);line-height:1}
+.brand small.ver{font-size:13px;opacity:.7;margin-top:2px}
 .brand small{display:block;font-family:var(--body);font-weight:700;font-size:16px;color:var(--muted);margin-top:6px}
 .pill{border:3px solid var(--ink);background:var(--card);border-radius:999px;padding:8px 16px;box-shadow:0 4px 0 var(--ink);font-weight:800}
 .pill:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
@@ -315,7 +316,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 <section id="home" hidden>
   <div class="top">
-    <div class="brand">Le Potager<small>Maths, français, anglais et logique · maternelle à 6<sup>e</sup> année</small></div>
+    <div class="brand">Le Potager<small>Maths, français, anglais et logique · maternelle à 6<sup>e</sup> année</small><small class="ver" id="verTag"></small></div>
     <button class="pill" id="whoBtn" type="button">Joueur</button>
   </div>
   <div class="mrow"><button class="mascot" id="mHome" type="button" aria-label="Pousse, la mascotte. Touche pour écouter."></button><div class="bubble" id="bHome"></div></div>
@@ -2492,6 +2493,8 @@ button{font:inherit;color:inherit;cursor:pointer}
     window.scrollTo(0,0);
   }
 
+  var VERSION='1.4',VERSION_DATE='2026-12-05';
+  (function(){var v=document.getElementById('verTag');if(v)v.textContent='Version '+VERSION+' · '+VERSION_DATE})();
   function renderHome(){
     var g=P().grade;
     $('whoBtn').textContent=P().avatar+' '+P().name;
@@ -3062,7 +3065,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     if(b.id==='pinclear'){delete store.pin;save();renderParent()}
   });
 
-  window.__test={br:{state:function(){return BR},cap:brCap,cost:brCost,opt:brOpt,lv:BR_LV,budget:brBudget,levels:function(){return brL()},fast:function(v){BR_FAST=v}},cc:{state:function(){return CC},lv:CC_LV,solve:ccSolve,check:ccCheck,pcs:CC_P,fast:function(v){CC_FAST=v}},at:{state:function(){return AT},landing:atLanding,fast:function(v){AT_FAST=v},hint:function(){return atHintForce()}},pickVoice:pickVoice,scoreVoice:scoreVoice,setVoices:function(v){VOICES=v},setD:function(v){forceD=v},normUser:normUser,uniqueUser:uniqueUser,ensureUsers:ensureUsers,dlev:dlev,getCur:function(){return cur},makeQ:makeQ,tttAI:tttAI,fiveAI:fiveAI,chessAI:chessAI,sanitize:sanitizeBackup,CH:CH,duoStart:duoStart,duoPlay:duoPlay,getDuo:function(){return duo},build:build,CAT:CAT,keysFor:keysFor,plain:plain,GARDEN:GARDEN,MEDALS:MEDALS,recordGame:recordGame,P:P};
+  window.__test={version:function(){return VERSION},br:{state:function(){return BR},cap:brCap,cost:brCost,opt:brOpt,lv:BR_LV,budget:brBudget,levels:function(){return brL()},fast:function(v){BR_FAST=v}},cc:{state:function(){return CC},lv:CC_LV,solve:ccSolve,check:ccCheck,pcs:CC_P,fast:function(v){CC_FAST=v}},at:{state:function(){return AT},landing:atLanding,fast:function(v){AT_FAST=v},hint:function(){return atHintForce()}},pickVoice:pickVoice,scoreVoice:scoreVoice,setVoices:function(v){VOICES=v},setD:function(v){forceD=v},normUser:normUser,uniqueUser:uniqueUser,ensureUsers:ensureUsers,dlev:dlev,getCur:function(){return cur},makeQ:makeQ,tttAI:tttAI,fiveAI:fiveAI,chessAI:chessAI,sanitize:sanitizeBackup,CH:CH,duoStart:duoStart,duoPlay:duoPlay,getDuo:function(){return duo},build:build,CAT:CAT,keysFor:keysFor,plain:plain,GARDEN:GARDEN,MEDALS:MEDALS,recordGame:recordGame,P:P};
 
   if(!store.profiles.length){renderWho();openAdd();show('who')}
   else{renderWho();show('who')}
