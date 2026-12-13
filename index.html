@@ -236,6 +236,22 @@ button{font:inherit;color:inherit;cursor:pointer}
 .stone{width:72%;height:72%;border-radius:50%;border:3px solid var(--ink);display:block}
 .stone.s1{background:#ff6a5c}.stone.s2{background:#4aa3ff}
 .cell.win{background:#ffe08a}
+.cell.back{background:#22b573;color:#fff}
+.board.p4{background:#2f6fdb;border:3px solid var(--ink);border-radius:16px;padding:6px}
+.board.p4 .cell{border-radius:50%;border-width:2px;background:#eaf3ff}
+.board.p4 .cell.win{background:#ffe08a}
+.board.p4 .stone{width:86%;height:86%}
+.cqp{border:3px solid var(--ink);border-radius:20px;background:var(--card);padding:10px;margin:10px auto;max-width:520px;text-align:center}
+.cqp.rot{transform:rotate(180deg)}
+.cqs{font-family:var(--display);font-weight:800;font-size:16px}
+.cqq{font-family:var(--display);font-weight:900;font-size:42px;margin:4px 0;min-height:56px;line-height:1.3}
+.cqq.em{font-size:30px}
+.cqc{display:flex;gap:10px;justify-content:center}
+.cqc button{flex:1;max-width:130px;min-height:66px;font-family:var(--display);font-weight:900;font-size:30px;border:3px solid var(--ink);border-radius:16px;background:var(--sun);color:var(--ink);cursor:pointer;touch-action:manipulation}
+.cqc button:disabled{opacity:.4}
+.cqf{min-height:28px;font-weight:800;font-size:18px}
+.lvrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0 14px}
+.pill.lvon{background:var(--sun)}
 .board.chess{gap:0;border:3px solid var(--ink);border-radius:12px;overflow:hidden}
 .board.chess .cell{border:0;border-radius:0;font-size:clamp(26px,9.5vw,56px);line-height:1}
 .board.chess .sl{background:#f0e3c0}.board.chess .sd{background:#b58a5c}
@@ -1137,25 +1153,44 @@ button{font:inherit;color:inherit;cursor:pointer}
   var GLYPH={K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'};
   var TTT_LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
   var FIVE=9;
+  var DN={ttt:'Tic-tac-toe',five:'5 en ligne',chess:'Échecs',p4:'Puissance 4',mem:'Mémoire',calc:'Duel de calcul'};
+  var duoLv=[1,1],CALC_LV=['Compter','+ jusqu’à 10','+ et − jusqu’à 20','× Tables'],CALC_GOAL=7;
   var LEVELS=['','Facile','Moyen','Difficile'];
   function pickOne(a){return a[Math.floor(Math.random()*a.length)]}
   function duoMenu(){
     clearTimeout(aiTimer);duo=null;
     $('duoTitle').textContent='Jeux à deux';
-    $('duoBody').innerHTML='<p class="small" style="text-align:center">Choisis un jeu.</p><div class="dmenu"><button class="btn" type="button" data-g="ttt">Tic-tac-toe</button><button class="btn" type="button" data-g="five">5 en ligne</button><button class="btn" type="button" data-g="chess">♞ Échecs</button></div>';
+    $('duoBody').innerHTML='<p class="small" style="text-align:center">Choisis un jeu.</p><div class="dmenu"><button class="btn" type="button" data-g="ttt">Tic-tac-toe</button><button class="btn" type="button" data-g="five">5 en ligne</button><button class="btn" type="button" data-g="chess">♞ Échecs</button><button class="btn" type="button" data-g="p4">🔴 Puissance 4</button><button class="btn" type="button" data-g="mem">🃏 Mémoire</button><button class="btn" type="button" data-g="calc">⚡ Duel de calcul</button></div>';
   }
   function duoMode(g){
     duoPick=g;
-    $('duoTitle').textContent={ttt:'Tic-tac-toe',five:'5 en ligne',chess:'Échecs'}[g];
+    $('duoTitle').textContent=DN[g];
+    if(g==='mem'){
+      $('duoBody').innerHTML='<p class="small" style="text-align:center">Chacun son tour, retourne 2 cartes. Une paire trouvée : tu rejoues !</p><div class="dmenu"><button class="btn" type="button" data-m="1">12 cartes (facile)</button><button class="btn alt" type="button" data-m="2">16 cartes</button><button class="btn alt" type="button" data-m="3">20 cartes</button></div><div class="row"><button class="pill" type="button" data-d="menu">← Autre jeu</button></div>';
+      return;
+    }
+    if(g==='calc'){
+      var ch='<p class="small" style="text-align:center">Assoyez-vous face à face, la tablette à plat entre vous. Chacun répond à ses questions : le premier à '+CALC_GOAL+' étoiles gagne ! Choisissez un niveau pour chaque joueur.</p>',cp,cl;
+      for(cp=0;cp<2;cp++){
+        ch+='<div class="dstatus">Joueur '+(cp+1)+'</div><div class="lvrow">';
+        for(cl=0;cl<4;cl++)ch+='<button class="pill'+(duoLv[cp]===cl?' lvon':'')+'" type="button" data-lp="'+cp+'" data-lv="'+cl+'">'+CALC_LV[cl]+'</button>';
+        ch+='</div>';
+      }
+      $('duoBody').innerHTML=ch+'<div class="dmenu"><button class="btn" type="button" data-m="1">▶️ Commencer</button></div><div class="row"><button class="pill" type="button" data-d="menu">← Autre jeu</button></div>';
+      return;
+    }
     $('duoBody').innerHTML='<div class="dmenu"><button class="btn" type="button" data-m="0">👫 À deux (une tablette)</button><button class="btn alt" type="button" data-m="1">🤖 Contre l’ordinateur : facile</button><button class="btn alt" type="button" data-m="2">🤖 Contre l’ordinateur : moyen</button><button class="btn alt" type="button" data-m="3">🤖 Contre l’ordinateur : difficile</button></div><div class="row"><button class="pill" type="button" data-d="menu">← Autre jeu</button></div>';
   }
   function duoStart(g,ai){
     clearTimeout(aiTimer);
     ai=ai||0;
-    if(g==='ttt')duo={g:g,ai:ai,b:[0,0,0,0,0,0,0,0,0],t:1,over:0,win:[]};
+    if(g==='p4'){var pb=[],pi;for(pi=0;pi<42;pi++)pb.push(0);duo={g:g,ai:ai,b:pb,t:1,over:0,win:[]}}
+    else if(g==='mem')duo=memNew(ai||1);
+    else if(g==='calc')duo=calcNew();
+    else if(g==='ttt')duo={g:g,ai:ai,b:[0,0,0,0,0,0,0,0,0],t:1,over:0,win:[]};
     else if(g==='five'){var a=[],i;for(i=0;i<FIVE*FIVE;i++)a.push(0);duo={g:g,ai:ai,b:a,t:1,over:0,win:[]}}
     else duo={g:'chess',ai:ai,s:CH.start(),sel:-1,targets:[],flip:false,over:0,msg:'',capEp:0};
-    $('duoTitle').textContent={ttt:'Tic-tac-toe',five:'5 en ligne',chess:'Échecs'}[g]+(ai?' · '+LEVELS[ai]:'');
+    $('duoTitle').textContent=DN[g]+(duo.ai?' · '+LEVELS[duo.ai]:'');
     duoRender();
   }
   function lineWin(b,n,last,len){
@@ -1201,6 +1236,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   }
   function duoRender(){
     var g=duo.g,h='',i,st='',cls,cell,oc=duoOutcome();
+    if(g==='p4'||g==='mem'||g==='calc'){duoRenderX(oc);return}
     if(g==='ttt'||g==='five'){
       var n=g==='ttt'?3:FIVE;
       var mark=g==='ttt'?' ('+(duo.t===1?'X':'O')+')':duo.t===1?' (rouge)':' (bleu)';
@@ -1232,6 +1268,167 @@ button{font:inherit;color:inherit;cursor:pointer}
     if(oc&&!duo.cele){duo.cele=1;if(oc.k==='win')confetti();speak(oc.t.replace('Échec et mat ! ',''),'fr-CA')}
     if(aiTurn()){clearTimeout(aiTimer);aiTimer=setTimeout(aiMove,500)}
   }
+
+
+  /* --- Puissance 4, Mémoire, Duel de calcul --- */
+  function duoRnd(a,b){return a+Math.floor(Math.random()*(b-a+1))}
+  function duoShuf(a){var i,j,t;for(i=a.length-1;i>0;i--){j=Math.floor(Math.random()*(i+1));t=a[i];a[i]=a[j];a[j]=t}return a}
+  function duoHead(oc){return oc?'<div class="celeb'+(oc.k==='win'?'':' sad')+'" role="status">'+(oc.k==='win'?'<div class="tr">🏆</div>':oc.k==='draw'?'<div class="tr">🤝</div>':'<div class="tr">💪</div>')+oc.t+'</div>':''}
+  function p4Drop(b,c,p){var r;for(r=5;r>=0;r--)if(!b[r*7+c]){b[r*7+c]=p;return r*7+c}return -1}
+  function p4Win(b,i){
+    var v=b[i],r=Math.floor(i/7),c=i%7,D=[[0,1],[1,0],[1,1],[1,-1]],d,k,rr,cc,cells;
+    if(!v)return null;
+    for(d=0;d<4;d++){
+      cells=[i];
+      for(k=1;k<4;k++){rr=r+D[d][0]*k;cc=c+D[d][1]*k;if(rr<0||rr>5||cc<0||cc>6||b[rr*7+cc]!==v)break;cells.push(rr*7+cc)}
+      for(k=1;k<4;k++){rr=r-D[d][0]*k;cc=c-D[d][1]*k;if(rr<0||rr>5||cc<0||cc>6||b[rr*7+cc]!==v)break;cells.push(rr*7+cc)}
+      if(cells.length>=4)return cells;
+    }
+    return null;
+  }
+  var P4W=(function(){
+    var W=[],r,c,D=[[0,1],[1,0],[1,1],[1,-1]],d,k,w,rr,cc,ok;
+    for(r=0;r<6;r++)for(c=0;c<7;c++)for(d=0;d<4;d++){
+      w=[];ok=true;
+      for(k=0;k<4;k++){rr=r+D[d][0]*k;cc=c+D[d][1]*k;if(rr>5||cc<0||cc>6){ok=false;break}w.push(rr*7+cc)}
+      if(ok)W.push(w);
+    }
+    return W;
+  })();
+  function p4Eval(b,p){
+    var s=0,i,k,m,o,w,r;
+    for(i=0;i<P4W.length;i++){
+      w=P4W[i];m=0;o=0;
+      for(k=0;k<4;k++){if(b[w[k]]===p)m++;else if(b[w[k]])o++}
+      if(!o){if(m===3)s+=6;else if(m===2)s+=2}
+      else if(!m){if(o===3)s-=6;else if(o===2)s-=2}
+    }
+    for(r=0;r<6;r++){if(b[r*7+3]===p)s+=2;else if(b[r*7+3])s-=2}
+    return s;
+  }
+  var P4O=[3,2,4,1,5,0,6];
+  function p4Nega(b,p,d,al,be){
+    var best=-1e9,any=false,k,i,sc;
+    for(k=0;k<7;k++){
+      i=p4Drop(b,P4O[k],p);if(i<0)continue;any=true;
+      if(p4Win(b,i))sc=1000+d;else if(d===0)sc=p4Eval(b,p);else sc=-p4Nega(b,3-p,d-1,-be,-al);
+      b[i]=0;
+      if(sc>best)best=sc;if(best>al)al=best;if(al>=be)break;
+    }
+    return any?best:0;
+  }
+  function p4AI(level){
+    var b=duo.b,cols=[],c,i,j,safe=[],best=-1e9,bc=[],sc,w;
+    for(c=0;c<7;c++)if(!b[c])cols.push(c);
+    for(j=0;j<cols.length;j++){i=p4Drop(b,cols[j],2);w=p4Win(b,i);b[i]=0;if(w)return cols[j]}
+    if(level===1&&Math.random()<.5)return pickOne(cols);
+    for(j=0;j<cols.length;j++){i=p4Drop(b,cols[j],1);w=p4Win(b,i);b[i]=0;if(w)return cols[j]}
+    if(level<=2){
+      for(j=0;j<cols.length;j++){
+        i=p4Drop(b,cols[j],2);w=null;
+        if(i>=7){b[i-7]=1;w=p4Win(b,i-7);b[i-7]=0}
+        b[i]=0;
+        if(!w){safe.push(cols[j]);if(level===2&&cols[j]>=2&&cols[j]<=4)safe.push(cols[j])}
+      }
+      return pickOne(safe.length?safe:cols);
+    }
+    for(j=0;j<7;j++){
+      c=P4O[j];i=p4Drop(b,c,2);if(i<0)continue;
+      sc=-p4Nega(b,1,5,-1e9,1e9);b[i]=0;
+      if(sc>best){best=sc;bc=[c]}else if(sc===best)bc.push(c);
+    }
+    return bc.length?bc[0]:cols[0];
+  }
+  function p4After(j){
+    if(j<0)return;
+    var w=p4Win(duo.b,j);
+    if(w){duo.over=duo.t;duo.win=w}
+    else if(duo.b.indexOf(0)<0)duo.over=3;
+    else duo.t=3-duo.t;
+    duoRender();
+  }
+  function memNew(opt){
+    var n=[6,8,10][opt-1]||6,pool=duoShuf(['🍓','🥕','🌻','🐞','🍎','🐝','🍄','🦋','🥦','🍉']).slice(0,n);
+    return {g:'mem',ai:0,opt:opt,cards:duoShuf(pool.concat(pool)),open:[],found:[],sc:[0,0],t:1,over:0,win:[],lock:false};
+  }
+  function calcQ(lv){
+    var a,b,ans,txt,ch,off,d,n=0;
+    if(lv===0){ans=duoRnd(1,6);txt='';for(a=0;a<ans;a++)txt+='🍓'}
+    else if(lv===1){a=duoRnd(1,9);b=duoRnd(1,10-a);ans=a+b;txt=a+' + '+b}
+    else if(lv===2){
+      if(Math.random()<.5){a=duoRnd(2,18);b=duoRnd(1,20-a);ans=a+b;txt=a+' + '+b}
+      else{a=duoRnd(5,20);b=duoRnd(1,a);ans=a-b;txt=a+' − '+b}
+    }else{a=duoRnd(2,9);b=duoRnd(2,9);ans=a*b;txt=a+' × '+b}
+    off=lv===3?[-a,a,-b,b,-1,1,-2,2,10,-10]:lv===0?[-2,-1,1,2]:[-3,-2,-1,1,2,3,10,-10];
+    ch=[ans];
+    while(ch.length<3&&n++<200){d=ans+pickOne(off);if(d>=(lv===0?1:0)&&ch.indexOf(d)<0)ch.push(d)}
+    return {txt:txt,ans:ans,ch:duoShuf(ch),em:lv===0};
+  }
+  function calcNew(){return {g:'calc',ai:0,opt:1,sc:[0,0],q:[calcQ(duoLv[0]),calcQ(duoLv[1])],lock:[0,0],fb:['',''],over:0,win:[]}}
+  function calcPanel(p){
+    var el=$('cq'+p),q,h,i;if(!el||!duo||duo.g!=='calc')return;
+    q=duo.q[p];
+    h='<div class="cqs">Joueur '+(p+1)+' · '+CALC_LV[duoLv[p]]+' · ⭐ '+duo.sc[p]+' / '+CALC_GOAL+'</div><div class="cqq'+(q.em?' em':'')+'">'+q.txt+'</div><div class="cqc">';
+    for(i=0;i<q.ch.length;i++)h+='<button type="button" data-p="'+p+'" data-v="'+i+'"'+(duo.lock[p]||duo.over?' disabled':'')+'>'+q.ch[i]+'</button>';
+    el.innerHTML=h+'</div><div class="cqf" role="status">'+duo.fb[p]+'</div>';
+  }
+  function calcAns(p,vi){
+    if(!duo||duo.g!=='calc'||duo.over||duo.lock[p])return;
+    var me=duo,q=duo.q[p];
+    if(q.ch[vi]===q.ans){
+      duo.sc[p]++;duo.fb[p]='✅ Bravo !';
+      if(duo.sc[p]>=CALC_GOAL){duo.over=p+1;duoRender();return}
+      duo.lock[p]=1;calcPanel(p);
+      setTimeout(function(){if(duo!==me||me.over)return;me.q[p]=calcQ(duoLv[p]);me.lock[p]=0;me.fb[p]='';calcPanel(p)},600);
+    }else{
+      duo.lock[p]=1;duo.fb[p]='❌ Oups ! Attends un peu…';calcPanel(p);
+      setTimeout(function(){if(duo!==me||me.over)return;me.lock[p]=0;me.fb[p]='Réessaie !';calcPanel(p)},1500);
+    }
+  }
+  function duoRenderX(oc){
+    var g=duo.g,h=duoHead(oc),i,st,cls;
+    if(g==='p4'){
+      if(duo.over===1||duo.over===2)st=duo.ai?(duo.over===1?'Tu gagnes ! Bravo !':'L’ordinateur gagne. Essaie encore !'):'Joueur '+duo.over+' gagne !';
+      else if(duo.over===3)st='Égalité !';
+      else st=duo.ai?(duo.t===1?'À toi de jouer (rouge)':'L’ordinateur réfléchit…'):'Au tour du joueur '+duo.t+(duo.t===1?' (rouge)':' (bleu)');
+      h+='<div class="dstatus" role="status">'+st+'</div><p class="small" style="text-align:center">Touche une colonne : le jeton tombe en bas. Aligne 4 jetons !</p><div class="board p4" style="grid-template-columns:repeat(7,1fr)">';
+      for(i=0;i<42;i++)h+='<button class="cell'+(duo.win.indexOf(i)>=0?' win':'')+'" type="button" data-i="'+i+'" aria-label="Colonne '+(i%7+1)+'">'+(duo.b[i]?'<span class="stone s'+duo.b[i]+'"></span>':'')+'</button>';
+      h+='</div>';
+    }else if(g==='mem'){
+      st=duo.over?'':'Au tour du joueur '+duo.t;
+      h+='<div class="dstatus" role="status">'+st+'</div><p class="small" style="text-align:center">Joueur 1 : '+duo.sc[0]+' paire'+(duo.sc[0]>1?'s':'')+' · Joueur 2 : '+duo.sc[1]+' paire'+(duo.sc[1]>1?'s':'')+'</p><div class="board" style="grid-template-columns:repeat('+(duo.opt===3?5:4)+',1fr)">';
+      for(i=0;i<duo.cards.length;i++){
+        var up=duo.open.indexOf(i)>=0,fd=duo.found.indexOf(i)>=0;
+        cls='cell'+(fd?' win':up?'':' back');
+        h+='<button class="'+cls+'" type="button" data-i="'+i+'" aria-label="Carte '+(i+1)+'">'+(fd||up?duo.cards[i]:'?')+'</button>';
+      }
+      h+='</div>';
+    }else{
+      h+='<div class="cqp rot" id="cq1"></div><div class="cqp" id="cq0"></div>';
+    }
+    h+='<div class="row"><button class="pill" type="button" data-d="new">Nouvelle partie</button><button class="pill" type="button" data-d="menu">Autre jeu</button></div>';
+    $('duoBody').innerHTML=h;
+    if(g==='calc'){calcPanel(0);calcPanel(1)}
+    if(oc&&!duo.cele){duo.cele=1;if(oc.k==='win')confetti();speak(oc.t,'fr-CA')}
+    if(aiTurn()){clearTimeout(aiTimer);aiTimer=setTimeout(aiMove,500)}
+  }
+  function duoPlayX(i){
+    if(duo.g==='p4'){p4After(p4Drop(duo.b,i%7,duo.t));return}
+    var d=duo,me=duo;
+    if(d.lock||d.open.indexOf(i)>=0||d.found.indexOf(i)>=0)return;
+    d.open.push(i);
+    if(d.open.length===2){
+      if(d.cards[d.open[0]]===d.cards[d.open[1]]){
+        d.found=d.found.concat(d.open);d.open=[];d.sc[d.t-1]++;
+        if(d.found.length===d.cards.length)d.over=d.sc[0]>d.sc[1]?1:d.sc[1]>d.sc[0]?2:3;
+      }else{
+        d.lock=true;
+        setTimeout(function(){me.open=[];me.t=3-me.t;me.lock=false;if(duo===me)duoRender()},DUO_FAST?0:1100);
+      }
+    }
+    duoRender();
+  }
+  var DUO_FAST=false;
 
   /* --- Ordinateur : tic-tac-toe --- */
   function tttWinner(b){var w=0;TTT_LINES.forEach(function(l){if(b[l[0]]&&b[l[0]]===b[l[1]]&&b[l[1]]===b[l[2]])w=b[l[0]]});return w}
@@ -1357,6 +1554,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   function aiMove(){
     if(!aiTurn())return;
     var g=duo.g,m,w;
+    if(g==='p4'){p4After(p4Drop(duo.b,p4AI(duo.ai),2));return}
     if(g==='ttt'||g==='five'){
       m=g==='ttt'?tttAI(duo.ai):fiveAI(duo.ai);
       duo.b[m]=2;
@@ -1375,6 +1573,8 @@ button{font:inherit;color:inherit;cursor:pointer}
   function duoPlay(i){
     var g=duo.g,w;
     if(duo.over||aiTurn())return;
+    if(g==='p4'||g==='mem'){duoPlayX(i);return}
+    if(g==='calc')return;
     if(g==='ttt'||g==='five'){
       if(duo.b[i])return;
       duo.b[i]=duo.t;
@@ -1409,10 +1609,13 @@ button{font:inherit;color:inherit;cursor:pointer}
     var b=e.target.closest('button');
     if(!b)return;
     var g=b.getAttribute('data-g'),d=b.getAttribute('data-d'),i=b.getAttribute('data-i'),m=b.getAttribute('data-m');
+    var lp=b.getAttribute('data-lp'),cpl=b.getAttribute('data-p');
+    if(lp!==null){duoLv[+lp]=+b.getAttribute('data-lv');duoMode('calc');return}
+    if(cpl!==null){if(duo&&duo.g==='calc')calcAns(+cpl,+b.getAttribute('data-v'));return}
     if(g){duoMode(g);return}
     if(m!==null){duoStart(duoPick,+m);return}
     if(d==='menu'){duoMenu();return}
-    if(d==='new'){duoStart(duo.g,duo.ai);return}
+    if(d==='new'){duoStart(duo.g,duo.ai||duo.opt||0);return}
     if(d==='flip'){duo.flip=!duo.flip;duoRender();return}
     if(i!==null&&duo)duoPlay(+i);
   });
@@ -2626,7 +2829,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     window.scrollTo(0,0);
   }
 
-  var VERSION='1.5',VERSION_DATE='2026-12-05';
+  var VERSION='1.6',VERSION_DATE='2026-12-13';
   (function(){var v=document.getElementById('verTag');if(v)v.textContent='Version '+VERSION+' · '+VERSION_DATE})();
   function renderHome(){
     var g=P().grade;
@@ -3198,7 +3401,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     if(b.id==='pinclear'){delete store.pin;save();renderParent()}
   });
 
-  window.__test={gr:{state:function(){return GR},make:grMake,fast:function(v){GR_FAST=v}},version:function(){return VERSION},br:{state:function(){return BR},cap:brCap,cost:brCost,opt:brOpt,lv:BR_LV,budget:brBudget,levels:function(){return brL()},fast:function(v){BR_FAST=v}},cc:{state:function(){return CC},lv:CC_LV,solve:ccSolve,check:ccCheck,pcs:CC_P,fast:function(v){CC_FAST=v}},at:{state:function(){return AT},landing:atLanding,fast:function(v){AT_FAST=v},hint:function(){return atHintForce()}},pickVoice:pickVoice,scoreVoice:scoreVoice,setVoices:function(v){VOICES=v},setD:function(v){forceD=v},normUser:normUser,uniqueUser:uniqueUser,ensureUsers:ensureUsers,dlev:dlev,getCur:function(){return cur},makeQ:makeQ,tttAI:tttAI,fiveAI:fiveAI,chessAI:chessAI,sanitize:sanitizeBackup,CH:CH,duoStart:duoStart,duoPlay:duoPlay,getDuo:function(){return duo},build:build,CAT:CAT,keysFor:keysFor,plain:plain,GARDEN:GARDEN,MEDALS:MEDALS,recordGame:recordGame,P:P};
+  window.__test={aiMoveNow:function(){aiMove()},p4:{ai:function(l){return p4AI(l)},drop:p4Drop,win:p4Win},calcQ:calcQ,duoFast:function(v){DUO_FAST=v},gr:{state:function(){return GR},make:grMake,fast:function(v){GR_FAST=v}},version:function(){return VERSION},br:{state:function(){return BR},cap:brCap,cost:brCost,opt:brOpt,lv:BR_LV,budget:brBudget,levels:function(){return brL()},fast:function(v){BR_FAST=v}},cc:{state:function(){return CC},lv:CC_LV,solve:ccSolve,check:ccCheck,pcs:CC_P,fast:function(v){CC_FAST=v}},at:{state:function(){return AT},landing:atLanding,fast:function(v){AT_FAST=v},hint:function(){return atHintForce()}},pickVoice:pickVoice,scoreVoice:scoreVoice,setVoices:function(v){VOICES=v},setD:function(v){forceD=v},normUser:normUser,uniqueUser:uniqueUser,ensureUsers:ensureUsers,dlev:dlev,getCur:function(){return cur},makeQ:makeQ,tttAI:tttAI,fiveAI:fiveAI,chessAI:chessAI,sanitize:sanitizeBackup,CH:CH,duoStart:duoStart,duoPlay:duoPlay,getDuo:function(){return duo},build:build,CAT:CAT,keysFor:keysFor,plain:plain,GARDEN:GARDEN,MEDALS:MEDALS,recordGame:recordGame,P:P};
 
   if(!store.profiles.length){renderWho();openAdd();show('who')}
   else{renderWho();show('who')}
